@@ -1,5 +1,7 @@
 # N1 v3.1 · perception, control and evaluation / 感知、控制与验收
 
+[N1-Public-01 · standalone primitive inspection cell / 自建基础几何独立工位](../n1_public/README.md) · Separate from N1-Maker / 与原版分开验收。
+
 [Version mapping and search limits / 版本与搜索边界](CONTRACT.md) · [Public contact bench / 公开接触台](../hand/README.md)
 
 From the project root with Python 3.12 and uv. 在仓库根目录执行。第一组只使用模拟输入。第二组安装训练依赖，在 CPU 上加载公开权重并用构造的输入验证两个模式。

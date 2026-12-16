@@ -1,0 +1,244 @@
+<mujoco model="N1-Public-01">
+  <compiler angle="radian" />
+  <option timestep=".001" />
+  <visual>
+    <headlight ambient=".38 .38 .38" diffuse=".65 .65 .65" />
+    <global azimuth="135" elevation="-22" offwidth="640" offheight="480" />
+  </visual>
+  <asset />
+  <equality />
+  <worldbody>
+    <light pos="1 -1 4" dir="0 0 -1" />
+    <geom name="floor" type="plane" size="6 6 .1" rgba=".24 .3 .35 1" />
+    <body name="base">
+      <geom type="box" size=".22 .245 .108" pos="0 0 .19" rgba=".045 .08 .115 1" />
+      <geom type="box" size=".205 .23 .024" pos="0 0 .315" rgba=".98 .42 .065 1" />
+      <geom type="box" size=".105 .139 .33" pos="0 0 .67" rgba=".78 .85 .86 1" />
+      <geom type="box" size=".012 .094 .22" pos=".11 0 .7" rgba=".045 .08 .115 1" />
+      <geom type="box" size=".118 .25 .125" pos="0 0 1.06" rgba=".78 .85 .86 1" />
+      <geom type="cylinder" size=".063 .055" pos="0 0 1.22" rgba=".045 .08 .115 1" />
+      <geom type="box" size=".10 .17 .074" pos=".025 0 1.34" rgba=".045 .08 .115 1" />
+      <geom type="box" size=".012 .132 .034" pos=".132 0 1.35" rgba=".06 .48 .52 1" />
+      <camera name="head" pos=".15 0 1.33" xyaxes="0 -1 0 .76 0 .65" fovy="72" />
+      <geom type="cylinder" size=".11 .042" pos="-0.14 -0.25 .111" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".068 .008" pos="-0.14 -0.294 .111" rgba=".78 .85 .86 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".11 .042" pos="0.14 -0.25 .111" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".068 .008" pos="0.14 -0.294 .111" rgba=".78 .85 .86 1" euler="1.5708 0 0" />
+      <body name="right_shoulder" pos="0 -0.315 1.11" gravcomp="1">
+        <joint name="right_shoulder" type="hinge" axis="0 1 0" range="-1.4 1.4" damping="4" />
+        <geom type="cylinder" size=".082 .055" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+        <geom type="box" size=".14 .043 .045" pos=".146 0 .047" rgba=".78 .85 .86 1" euler="0 -.31 0" />
+        <body name="right_elbow" pos=".285 0 .092" gravcomp="1">
+          <joint name="right_elbow" type="hinge" axis="0 1 0" range="-1.4 1.4" damping="4" />
+          <geom type="cylinder" size=".067 .054" pos="0 0 0" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+          <geom type="box" size=".126 .04 .04" pos=".117 0 -.064" rgba=".78 .85 .86 1" euler="0 .50 0" />
+          <body name="right_wrist" pos=".239 0 -.145" gravcomp="1">
+            <joint name="right_wrist" type="hinge" axis="0 0 1" range="-1.4 1.4" damping="4" />
+            <geom type="cylinder" size=".062 .052" pos="0 0 0" rgba=".98 .42 .065 1" />
+            <body name="right_palm" gravcomp="1" pos="0 0 -.064">
+              <geom type="box" size=".072 .057 .012" pos="0 0 0" rgba=".78 .85 .86 1" />
+              <geom type="box" size=".067 .052 .002" pos="0 0 -.014" rgba=".045 .08 .115 1" />
+              <geom type="box" size=".009 .008 .002" pos="-.005 0 -.018" rgba=".06 .48 .52 1" />
+              <camera name="right" pos="-.005 0 -.021" xyaxes="0 -1 0 1 0 0" fovy="104.822" />
+              <body name="right_thumb_yaw" pos=".036 0 -.021" gravcomp="1">
+                <joint name="right_thumb_yaw" type="hinge" axis="0 0 1" range="-.8 .8" damping="4" />
+                <geom type="cylinder" size=".029 .005" pos="0 0 0" rgba=".98 .42 .065 1" />
+                <body name="right_thumb_flex" pos="0 0 -.019" gravcomp="1">
+                  <joint name="right_thumb_flex" type="hinge" axis="0 1 0" range="-.15 .55" damping="4" />
+                  <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                  <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                  <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                  <site name="right_thumb" type="box" pos="-.012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                  <geom type="box" pos="-0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                  <geom type="box" pos="-0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                  <site name="right_thumb_tip" type="box" pos="-0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+                </body>
+              </body>
+              <body name="right_f1_flex" pos="-.036 -0.028 -.040" gravcomp="1">
+                <joint name="right_f1_flex" type="hinge" axis="0 -1 0" range="-.15 .55" damping="4" />
+                <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                <site name="right_f1" type="box" pos=".012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                <geom type="box" pos="0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                <geom type="box" pos="0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                <site name="right_f1_tip" type="box" pos="0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+                <body name="right_f1_nail" pos="-.013 0 -.074">
+                  <geom type="box" pos="0 0 0" size="0.001 0.007 0.014" rgba=".32 .42 .52 1" />
+                  <geom type="box" pos="0.00145 0 -0.01975" size="0.00025 0.007 0.006" rgba=".96 .57 .10 1" euler="0 -.244346 0" />
+                  <site name="right_f1_root" size=".001" rgba="0 0 0 0" />
+                </body>
+              </body>
+              <body name="right_f2_flex" pos="-.036 0.028 -.040" gravcomp="1">
+                <joint name="right_f2_flex" type="hinge" axis="0 -1 0" range="-.15 .55" damping="4" />
+                <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                <site name="right_f2" type="box" pos=".012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                <geom type="box" pos="0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                <geom type="box" pos="0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                <site name="right_f2_tip" type="box" pos="0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+              </body>
+              <site name="right_tcp" pos="0 0 -.114" size=".001" rgba="0 0 0 0" />
+            </body>
+          </body>
+        </body>
+      </body>
+      <geom type="cylinder" size=".11 .042" pos="-0.14 0.25 .111" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".068 .008" pos="-0.14 0.294 .111" rgba=".78 .85 .86 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".11 .042" pos="0.14 0.25 .111" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+      <geom type="cylinder" size=".068 .008" pos="0.14 0.294 .111" rgba=".78 .85 .86 1" euler="1.5708 0 0" />
+      <body name="left_shoulder" pos="0 0.315 1.11" gravcomp="1">
+        <joint name="left_shoulder" type="hinge" axis="0 1 0" range="-1.4 1.4" damping="4" />
+        <geom type="cylinder" size=".082 .055" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+        <geom type="box" size=".14 .043 .045" pos=".146 0 .047" rgba=".78 .85 .86 1" euler="0 -.31 0" />
+        <body name="left_elbow" pos=".285 0 .092" gravcomp="1">
+          <joint name="left_elbow" type="hinge" axis="0 1 0" range="-1.4 1.4" damping="4" />
+          <geom type="cylinder" size=".067 .054" pos="0 0 0" rgba=".045 .08 .115 1" euler="1.5708 0 0" />
+          <geom type="box" size=".126 .04 .04" pos=".117 0 -.064" rgba=".78 .85 .86 1" euler="0 .50 0" />
+          <body name="left_wrist" pos=".239 0 -.145" gravcomp="1">
+            <joint name="left_wrist" type="hinge" axis="0 0 1" range="-1.4 1.4" damping="4" />
+            <geom type="cylinder" size=".062 .052" pos="0 0 0" rgba=".98 .42 .065 1" />
+            <body name="left_palm" gravcomp="1" pos="0 0 -.064">
+              <geom type="box" size=".072 .057 .012" pos="0 0 0" rgba=".78 .85 .86 1" />
+              <geom type="box" size=".067 .052 .002" pos="0 0 -.014" rgba=".045 .08 .115 1" />
+              <geom type="box" size=".009 .008 .002" pos="-.005 0 -.018" rgba=".06 .48 .52 1" />
+              <camera name="left" pos="-.005 0 -.021" xyaxes="0 -1 0 1 0 0" fovy="104.822" />
+              <body name="left_thumb_yaw" pos=".036 0 -.021" gravcomp="1">
+                <joint name="left_thumb_yaw" type="hinge" axis="0 0 1" range="-.8 .8" damping="4" />
+                <geom type="cylinder" size=".029 .005" pos="0 0 0" rgba=".98 .42 .065 1" />
+                <body name="left_thumb_flex" pos="0 0 -.019" gravcomp="1">
+                  <joint name="left_thumb_flex" type="hinge" axis="0 1 0" range="-.15 .55" damping="4" />
+                  <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                  <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                  <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                  <site name="left_thumb" type="box" pos="-.012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                  <geom type="box" pos="-0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                  <geom type="box" pos="-0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                  <site name="left_thumb_tip" type="box" pos="-0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+                </body>
+              </body>
+              <body name="left_f1_flex" pos="-.036 -0.028 -.040" gravcomp="1">
+                <joint name="left_f1_flex" type="hinge" axis="0 -1 0" range="-.15 .55" damping="4" />
+                <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                <site name="left_f1" type="box" pos=".012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                <geom type="box" pos="0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                <geom type="box" pos="0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                <site name="left_f1_tip" type="box" pos="0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+              </body>
+              <body name="left_f2_flex" pos="-.036 0.028 -.040" gravcomp="1">
+                <joint name="left_f2_flex" type="hinge" axis="0 -1 0" range="-.15 .55" damping="4" />
+                <geom type="cylinder" size=".014 .014" pos="0 0 0" rgba=".06 .48 .52 1" euler="1.5708 0 0" />
+                <geom type="box" size=".011 .013 .030" pos="0 0 -.031" rgba=".78 .85 .86 1" />
+                <geom type="box" size=".012 .013 .015" pos="0 0 -.074" rgba=".045 .08 .115 1" />
+                <site name="left_f2" type="box" pos=".012 0 -.074" size=".002 .014 .016" rgba="0 0 0 0" />
+                <geom type="box" pos="0.013 0 -0.074" size="0.001 0.011 0.015" rgba=".04 .31 .34 1" />
+                <geom type="box" pos="0.005 0 -0.09" size="0.009 0.011 0.001" rgba=".04 .31 .34 1" />
+                <site name="left_f2_tip" type="box" pos="0.005 0 -0.09" size=".0091 .0111 .0011" rgba="0 0 0 0" />
+                <body name="left_f2_nail" pos="-.013 0 -.074">
+                  <geom type="box" pos="0 0 0" size="0.001 0.007 0.014" rgba=".32 .42 .52 1" />
+                  <geom type="box" pos="0.00145 0 -0.01975" size="0.00025 0.007 0.006" rgba=".96 .57 .10 1" euler="0 -.244346 0" />
+                  <site name="left_f2_root" size=".001" rgba="0 0 0 0" />
+                </body>
+              </body>
+              <site name="left_tcp" pos="0 0 -.114" size=".001" rgba="0 0 0 0" />
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+    <geom type="box" pos="1.45 0 1.05" size="0.025 1.55 1.05" rgba=".79 .84 .86 1" name="wall" />
+    <geom type="box" pos="0.1 1.5 1.05" size="1.325 0.025 1.05" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="0.74 0 0.755" size="0.475 0.72 0.025" rgba=".53 .62 .68 1" name="bench" />
+    <geom type="box" pos="0.32 -0.65 0.365" size="0.026 0.026 0.365" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="0.32 0.65 0.365" size="0.026 0.026 0.365" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="1.16 -0.65 0.365" size="0.026 0.026 0.365" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="1.16 0.65 0.365" size="0.026 0.026 0.365" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="1.416 0 1.1" size="0.009 1.3 0.008" rgba=".11 .43 .72 1" />
+    <geom type="box" pos="1.416 0 1.42" size="0.009 1.3 0.008" rgba=".11 .43 .72 1" />
+    <geom type="box" pos="1.416 0 1.74" size="0.009 1.3 0.008" rgba=".11 .43 .72 1" />
+    <geom type="box" pos="0.966 0 0.798" size="0.163 0.189 0.018" rgba=".32 .42 .52 1" name="bay" />
+    <geom type="box" pos="0.966 0 0.819" size="0.14 0.16 0.003" rgba=".9 .70 .23 1" name="bed" />
+    <geom type="box" pos="1.094 -0.176 0.98" size="0.014 0.012 0.164" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="1.094 0.176 0.98" size="0.014 0.012 0.164" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="1.094 0 1.16" size="0.014 0.188 0.016" rgba=".11 .43 .72 1" />
+    <body name="link" pos="0.93 0 0.833">
+      <freejoint name="link_free" />
+      <geom type="box" pos="0 0 0" size="0.049 0.019 0.011" rgba=".96 .94 .88 1" />
+    </body>
+    <geom type="box" pos="0.79 0.38 0.791" size="0.15 0.145 0.011" rgba=".32 .42 .52 1" />
+    <body name="module_f1" pos="0.75 0.29 0.819">
+      <freejoint name="module_f1_free" />
+      <geom type="box" pos="0 0 0" size="0.059 0.018 0.017" rgba=".79 .84 .86 1" />
+      <geom type="box" pos="-0.042 0 0.019" size="0.015 0.014 0.002" rgba=".04 .31 .34 1" />
+    </body>
+    <body name="module_f2" pos="0.75 0.373 0.819">
+      <freejoint name="module_f2_free" />
+      <geom type="box" pos="0 0 0" size="0.059 0.018 0.017" rgba=".79 .84 .86 1" />
+      <geom type="box" pos="-0.042 0 0.019" size="0.015 0.014 0.002" rgba=".04 .31 .34 1" />
+    </body>
+    <body name="module_thumb" pos="0.75 0.456 0.819">
+      <freejoint name="module_thumb_free" />
+      <geom type="box" pos="0 0 0" size="0.059 0.018 0.017" rgba=".79 .84 .86 1" />
+      <geom type="box" pos="-0.042 0 0.019" size="0.015 0.014 0.002" rgba=".04 .31 .34 1" />
+    </body>
+    <geom type="box" pos="0.58 -0.196 0.814" size="0.038 0.026 0.034" rgba=".32 .42 .52 1" />
+    <body name="scraper" pos="0.58 -0.196 0.87">
+      <freejoint name="scraper_free" />
+      <geom type="box" pos="0 0 -0.016" size="0.022 0.022 0.006" rgba=".32 .42 .52 1" />
+      <geom type="box" pos="-0.015 0 0.018" size="0.007 0.011 0.028" rgba=".32 .42 .52 1" name="grip_stem" />
+      <geom type="box" pos="-0.045 0 0.027" size="0.042 0.016 0.015" rgba=".96 .57 .10 1" euler="0 -.785398163 0" name="handle" />
+      <geom type="box" pos="0.054 0 -0.018" size="0.032 0.038 0.004" rgba=".79 .84 .86 1" />
+    </body>
+    <geom type="box" pos="0.54 0.177 0.785" size="0.05 0.004 0.005" rgba=".32 .42 .52 1" />
+    <geom type="box" pos="0.54 0.203 0.785" size="0.05 0.004 0.005" rgba=".32 .42 .52 1" />
+    <body name="pin" pos="0.54 0.19 0.786">
+      <freejoint name="pin_free" />
+      <geom type="cylinder" size=".006 .031" euler="0 1.570796327 0" rgba=".94 .71 .19 1" />
+    </body>
+    <body name="weight" pos="0.613 0.015 0.807">
+      <freejoint name="weight_free" />
+      <geom type="box" pos="0 0 0" size="0.027 0.027 0.027" rgba=".11 .43 .72 1" />
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="right_shoulder" joint="right_shoulder" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="right_elbow" joint="right_elbow" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="right_wrist" joint="right_wrist" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="right_thumb_yaw" joint="right_thumb_yaw" kp="60" ctrlrange="-.8 .8" />
+    <position name="right_f1_flex" joint="right_f1_flex" kp="60" ctrlrange="-.15 .55" />
+    <position name="right_f2_flex" joint="right_f2_flex" kp="60" ctrlrange="-.15 .55" />
+    <position name="right_thumb_flex" joint="right_thumb_flex" kp="60" ctrlrange="-.15 .55" />
+    <position name="left_shoulder" joint="left_shoulder" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="left_elbow" joint="left_elbow" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="left_wrist" joint="left_wrist" kp="60" ctrlrange="-1.4 1.4" />
+    <position name="left_thumb_yaw" joint="left_thumb_yaw" kp="60" ctrlrange="-.8 .8" />
+    <position name="left_f1_flex" joint="left_f1_flex" kp="60" ctrlrange="-.15 .55" />
+    <position name="left_f2_flex" joint="left_f2_flex" kp="60" ctrlrange="-.15 .55" />
+    <position name="left_thumb_flex" joint="left_thumb_flex" kp="60" ctrlrange="-.15 .55" />
+  </actuator>
+  <sensor>
+    <touch name="right_f1" site="right_f1" />
+    <touch name="right_f2" site="right_f2" />
+    <touch name="right_thumb" site="right_thumb" />
+    <touch name="left_f1" site="left_f1" />
+    <touch name="left_f2" site="left_f2" />
+    <touch name="left_thumb" site="left_thumb" />
+    <touch name="right_f1_tip" site="right_f1_tip" />
+    <touch name="right_f2_tip" site="right_f2_tip" />
+    <touch name="right_thumb_tip" site="right_thumb_tip" />
+    <touch name="left_f1_tip" site="left_f1_tip" />
+    <touch name="left_f2_tip" site="left_f2_tip" />
+    <touch name="left_thumb_tip" site="left_thumb_tip" />
+    <force name="right_f1_force" site="right_f1_root" />
+    <torque name="right_f1_torque" site="right_f1_root" />
+    <force name="left_f2_force" site="left_f2_root" />
+    <torque name="left_f2_torque" site="left_f2_root" />
+  </sensor>
+  <keyframe>
+    <key name="home" ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0" />
+  </keyframe>
+  <statistic center=".53 0 .93" extent="1.9" />
+</mujoco>

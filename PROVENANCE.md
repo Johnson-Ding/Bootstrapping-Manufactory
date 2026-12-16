@@ -1,5 +1,7 @@
 # Provenance / 来源
 
+[N1-Public-01 · standalone primitive inspection cell / 自建基础几何独立工位](research/n1_public/README.md) · Separate from N1-Maker / 与原版分开验收。
+
 Project code, documentation and original examples are available under [Apache-2.0](LICENSE). This grant excludes third-party assets. See the [release inventory](research/README.md).
 
 项目自有代码、文档和自制示例采用 [Apache-2.0](LICENSE)。第三方资产不在授权范围内。参见[发布清单](research/README.md)。

@@ -1,5 +1,7 @@
 # Reproduction guide / 复现指南
 
+[N1-Public-01 · standalone primitive inspection cell / 自建基础几何独立工位](n1_public/README.md) · Separate from N1-Maker / 与原版分开验收。
+
 [English](../README.md) · [中文](../README.zh-CN.md) · [Apache-2.0](../LICENSE)
 
 Run from the project root in a disposable checkout with Python 3.12 and uv. The optional training dependencies include CPU-capable PyTorch and Stable-Baselines3. Use a fresh output directory. Only load trusted local policies and Python factories.

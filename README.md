@@ -61,6 +61,8 @@ uv run --frozen python demo.py --equipment
 
 Each command creates a new workcell. Open the printed technical review for dimensions, camera views, drift and contact checks. Open the last path for the preview. Without `--native` it switches between a Blender still and MuJoCo at the same pose. The first two examples contain fixtures only. The last adds a simplified BH-03i platform with palm cameras. All workpieces here are fixed. The 0.35 s initial audit cannot establish reachability, detect every fixed-to-fixed overlap or certify a process.
 
+[Open the standalone N1-Public-01 workcell](research/n1_public/README.md) · [MJCF](research/n1_public/station.xml). Inspect three cameras and 24 sensor channels at time zero without external assets. No task is scored.
+
 ## 02 · Embodied Harness
 
 System 2 takes the latest observation every 200 simulated milliseconds while System 0 keeps moving. A timed-out action triggers replanning. On loss, the adapter reacquires the object in the same scene. There is no default task deadline. After closure the evaluator checks the sealed record against the frozen task.
