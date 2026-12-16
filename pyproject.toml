@@ -1,6 +1,6 @@
 [project]
 name = "manufactory-world-mcp"
-version = "0.1.0"
+version = "0.2.0"
 requires-python = ">=3.12"
 dependencies = ["mcp==1.30.0", "mujoco==4.1.0", "numpy>=1.26", "pillow>=10", "httpx>=0.28,<1"]
 

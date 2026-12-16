@@ -44,8 +44,11 @@ def judge(case, run_id):
         "sources.json",
         "brief.md",
         "audit.json",
-        "view-02.png",
-        "review.html",
+        *(
+            []
+            if "review.html" not in manifest["snapshot"]
+            else ["view-02.png", "review.html"]
+        ),
     ]:
         require(
             not (review / key).is_symlink()
@@ -75,6 +78,8 @@ def judge(case, run_id):
     frozen = read_json(run / "conditions.json")
     require(frozen["revision"] == rev and frozen["run"] == run_id, "Trial mismatch")
     decision = frozen["decision"]
+    if "review.html" not in manifest["snapshot"]:
+        require(decision["action"] == "synthetic fixture", "Missing human review")
     require(decision["revision"] == rev, "Wrong decision revision")
     if decision["action"] == "approved":
         require(
@@ -168,6 +173,15 @@ def judge(case, run_id):
         passed=all(a["passed"] for a in results),
         hardware="unverified",
         trace_sha256=record["trace.json"],
+    )
+    failed = next((a for a in results if not a["passed"]), None)
+    result.update(
+        run_id=run_id,
+        elapsed_ms=i,
+        rounds=1,
+        successes=int(result["passed"]),
+        stage=failed["operation"] if failed else "complete",
+        reason=failed["reason"] if failed else "completed",
     )
     return result, run, review, recipe, trace
 

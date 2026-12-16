@@ -41,7 +41,7 @@ def fixture(case):
     )
 
 
-def build(case, recipe):
+def build(case, recipe, *, fixture_only=False):
     xml, spec = compile_line(**recipe)
     if not case.exists():
         case.mkdir(parents=True)
@@ -63,7 +63,7 @@ def build(case, recipe):
             )
     (case / "scene.xml").write_text(xml)
     write_json(case / "spec.json", spec)
-    require(sim.review(case) == 0, "Blocked review")
+    require(sim.review(case, fixture_only=fixture_only) == 0, "Blocked review")
     return sim.revision(case)[0]
 
 
@@ -73,7 +73,10 @@ def execute(case, rev, synthetic=False):
     review = case / "reviews" / rev
     recipe, m = conditions(review)
     if synthetic:
-        require(state == "pending" and fixture(review), "Only a new synthetic fixture")
+        require(
+            state in ("pending", "fixture_only") and fixture(review),
+            "Only a new synthetic fixture",
+        )
         decision = dict(action="synthetic fixture", revision=rev)
     else:
         require(state == "approved", "Human approval required")
@@ -131,6 +134,8 @@ def main(args):
             q.add_argument("--layout", type=Path, default=EXAMPLES / "layout.json")
             q.add_argument("--device", type=Path, default=EXAMPLES / "none.json")
             q.add_argument("--task", type=Path)
+        if key == "demo":
+            q.add_argument("--report", action="store_true")
         if key == "run":
             q.add_argument("revision")
         if key in ["score", "report"]:
@@ -147,22 +152,33 @@ def main(args):
             ),
         )
     elif a.action == "run":
-        print(execute(case, a.revision))
+        rid = execute(case, a.revision)
+        print(json.dumps(judge(case, rid)[0]))
     elif a.action == "score":
         result, folder, *_ = judge(case, a.run)
-        write_json(folder / "score.json", result)
         print(json.dumps(result, indent=2))
         return 0 if result["passed"] else 1
     elif a.action == "report":
         print(report(case, a.run))
     else:
         case.mkdir(parents=True, exist_ok=False)
+        outcomes = []
         for key in ("pass", "miss"):
             f = case / key
-            rev = build(f, preset("axis", key))
+            rev = build(f, preset("axis", key), fixture_only=not a.report)
             rid = execute(f, rev, synthetic=True)
             result, folder, *_ = judge(f, rid)
-            write_json(folder / "score.json", result)
-            print(report(f, rid), result["passed"])
+            if a.report:
+                result["html"] = str(report(f, rid))
+            outcomes.append(result)
             require(result["passed"] == (key == "pass"), "Reference result changed")
+        print(
+            json.dumps(
+                dict(
+                    rounds=len(outcomes),
+                    successes=sum(r["passed"] for r in outcomes),
+                    results=outcomes,
+                )
+            )
+        )
     return 0

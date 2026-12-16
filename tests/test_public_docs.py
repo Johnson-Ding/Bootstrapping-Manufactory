@@ -10,7 +10,7 @@ class PublicDocsTest(unittest.TestCase):
         for name in ("README.md", "README.zh-CN.md"):
             with self.subTest(name=name):
                 text = (ROOT / name).read_text(encoding="utf-8")
-                self.assertEqual(text.splitlines()[0], "# Manufactory")
+                self.assertEqual(text.splitlines()[0], "# Real2Sim-Manufactory")
                 self.assertRegex(text, r"\[[^\]]*自举manufactory[^\]]*\]\(examples/assembly02/README.md\)")
                 self.assertIn("uv run --frozen python assembly02.py", text)
                 self.assertIn("`assembly02_report`", text)

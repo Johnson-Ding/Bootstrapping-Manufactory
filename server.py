@@ -275,8 +275,7 @@ def indexing_world(device:Literal["none","axis","gauge"]="none",task:Literal["no
 def indexing_run(world_id:str,revision:str)->dict[str,object]:
     """Execute a requested approved scripted indexing trial. The host cannot grant approval."""
     if not re.fullmatch("[0-9a-f]{16}",revision):raise ValueError("Invalid revision")
-    run=line_cli("run",case(world_id),revision).splitlines()[-1]
-    return dict(run_id=run,status="unscored")
+    return json.loads(line_cli("run",case(world_id),revision).splitlines()[-1])
 
 @app.tool()
 def indexing_score(world_id:str,run_id:str,report:bool=False)->dict[str,object]:
@@ -286,6 +285,34 @@ def indexing_score(world_id:str,run_id:str,report:bool=False)->dict[str,object]:
     result=json.loads(line_cli("score",p,run_id))
     if report:result["html"]=line_cli("report",p,run_id).splitlines()[-1]
     return result
+
+
+@app.tool()
+def episode_demo(variants:list[Literal["place","push","drop","violation","assembly_error"]]|None=None)->dict[str,object]:
+    """Run one or more synthetic scoring fixtures. No world approval or model loading."""
+    if variants is None:variants=["place","drop"]
+    if not 1<=len(variants)<=16:raise ValueError("Expected 1–16 fixtures")
+    key=secrets.token_hex(16)
+    root=ROOT/"episodes"
+    if root.is_symlink():raise ValueError("Unsafe root")
+    root.mkdir(parents=True,exist_ok=True)
+    return dict(batch=key,**episode_cli("demo",root/key,"--variants",*variants))
+
+def episode_cli(action,folder,*args):
+    result=subprocess.run([sys.executable,str(SIM),"episode",action,str(folder),*args],capture_output=True,text=True)
+    if result.returncode:raise ValueError(result.stderr[-400:])
+    return json.loads(result.stdout)
+
+@app.tool()
+def episode_review(batch:str,trial:int,receipt:str,at_ms:int|None=None)->dict[str,object]:
+    """Independently verify a sealed run. Supply at_ms for a raw evidence slice without rendering."""
+    if not re.fullmatch("[0-9a-f]{32}",batch) or not re.fullmatch("[0-9a-f]{64}",receipt) or not 0<=trial<16:
+        raise ValueError("Invalid receipt or run")
+    folder=ROOT/"episodes"/batch/str(trial)
+    if folder.resolve()!=folder or not folder.is_dir():raise ValueError("Unknown run")
+    if at_ms is None:return episode_cli("score",folder,"--receipt",receipt)
+    if at_ms<0:raise ValueError("Invalid timestamp")
+    return dict(events=episode_cli("replay",folder,"--receipt",receipt,"--at",str(at_ms)))
 
 if __name__=="__main__":
     os.umask(0o077)

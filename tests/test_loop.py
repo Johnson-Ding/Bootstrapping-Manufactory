@@ -64,7 +64,7 @@ class LoopTest(unittest.TestCase):
         decision = self.root / "decision.json"
         write(decision, {"revision": folder.name, "action": "approved", "note": "test fixture"})
         self.cli("decide", "--file", decision)
-        self.cli("trial")
+        self.cli("trial","--report")
         path = next((self.case / "runs").glob("*/result.json"))
         result = read(path)
         self.assertTrue(result["passed"])
@@ -129,7 +129,7 @@ class LoopTest(unittest.TestCase):
         write(self.spec, plan)
         folder = self.review()
         self.cli("decide", "--approve", folder.name)
-        self.cli("trial", expected=1)
+        self.cli("trial","--report", expected=1)
         report = read(next((self.case / "runs").glob("*/result.json")))
         self.assertFalse(report["passed"])
         self.assertLess(report["checks"][0]["high"], 0.85)
@@ -146,6 +146,7 @@ class LoopTest(unittest.TestCase):
         folder = self.review()
         self.cli("decide", "--approve", folder.name)
         self.cli("trial")
+        self.assertFalse(list((self.case/"runs").glob("*/result.json")))
         with next((self.case / "runs").glob("*/trace.csv")).open() as f:
             row = next(csv.DictReader(f))
         self.assertAlmostEqual(float(row["qpos_0"]), 0.5)

@@ -89,7 +89,7 @@ def html(case, out, rev, spec, sources, report, views):
     )
 
 
-def review(case):
+def review(case, *, fixture_only=False):
     rev, files = revision(case)
     path = case / "reviews" / rev
     path.parent.mkdir(exist_ok=True)
@@ -99,9 +99,18 @@ def review(case):
         with tempfile.TemporaryDirectory(dir=path.parent) as temp:
             out = Path(temp) / "review"
             out.mkdir()
-            views = capture(model, spec, out)
+            if fixture_only:
+                from line import fixture
+
+                require(
+                    fixture(case),
+                    "Headless snapshots are restricted to built-in fixtures",
+                )
+            else:
+                views = capture(model, spec, out)
             write_json(out / "audit.json", report)
-            html(case, out, rev, spec, sources, report, views)
+            if not fixture_only:
+                html(case, out, rev, spec, sources, report, views)
             for name in INPUTS:
                 shutil.copyfile(case / name, out / name)
             if "line" in spec and (case / "media").is_dir():
@@ -122,7 +131,8 @@ def review(case):
                 {"revision": rev, "inputs": files, "snapshot": snapshot},
             )
             out.rename(path)
-    print(path / "review.html")
+    if not fixture_only:
+        print(path / "review.html")
     _, state = status(case)
     if state == "blocked":
         for msg in read_json(path / "audit.json")["errors"]:
@@ -149,8 +159,10 @@ def status(case):
             )
         report = read_json(path / "audit.json")
         state = "blocked" if report["errors"] else "pending"
+        if state == "pending" and "review.html" not in manifest["snapshot"]:
+            state = "fixture_only"
         log = case / "decisions.jsonl"
-        if log.is_file() and state != "blocked":
+        if log.is_file() and state == "pending":
             last = json.loads(log.read_text(encoding="utf-8").splitlines()[-1])
             if last["revision"] == rev:
                 state = last["action"]
@@ -169,7 +181,7 @@ def decide(case, args):
             "action": "approved" if args.approve else "changes_requested",
         }
     require(
-        choice["revision"] == current and state != "needs_review",
+        choice["revision"] == current and state not in ("needs_review", "fixture_only"),
         "Decision does not match the current review",
     )
     action = choice["action"]
@@ -195,6 +207,10 @@ def decide(case, args):
 
 
 def main():
+    if sys.argv[1:2] == ["episode"]:
+        from episode import main as episode_main
+
+        return episode_main(sys.argv[2:])
     if sys.argv[1:2] == ["line"]:
         from line import main as line_main
 
@@ -232,6 +248,8 @@ def main():
                 default=[],
                 help="Extra timestamps in seconds for each input video",
             )
+        if cmd == "trial":
+            sub.add_argument("--report", action="store_true")
         if cmd == "decide":
             how = sub.add_mutually_exclusive_group(required=True)
             how.add_argument(
@@ -261,7 +279,7 @@ def main():
             "No scripted trial specified. Use the approved environment with your controller.",
         )
         require(revision(case)[0] == rev, "Inputs changed during load")
-        return 0 if trial(model, spec["trial"], case, rev) else 1
+        return 0 if trial(model, spec["trial"], case, rev, report=args.report) else 1
     elif args.cmd == "view":
         from mujoco import viewer
 

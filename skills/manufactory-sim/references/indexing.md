@@ -10,7 +10,7 @@ CFG="$SKILL/examples/line"
 python "$SIM" line demo ./inspection-demo
 ```
 
-Open each printed report.html locally. One script commands 155 then 430 mm. The other stops at 420 mm with the same 430 mm target. Both are synthetic test fixtures. The demo refuses an existing output directory and records no human approval.
+Read the terminal summary. Only add --report to line demo when rendered reports are requested. One script commands 155 then 430 mm. The other stops at 420 mm with the same 430 mm target. Both are synthetic test fixtures. The demo refuses an existing output directory and records no human approval.
 
 ## Build, attach and define
 
@@ -34,7 +34,7 @@ python "$SIM" decide "$CASE" --file "$DECISION"
 python "$SIM" line run "$CASE" "$REV"
 ```
 
-Set RUN to the printed last line. Score and render separately.
+Set RUN to run_id in the returned JSON. Score again if needed. Only use the final report command on explicit request.
 
 ```sh
 python "$SIM" line score "$CASE" "$RUN"

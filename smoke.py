@@ -15,6 +15,12 @@ async def check(home):
             r=await c.call_tool(name,kw)
             assert not r.isError,r.content
             return r
+        episodes=(await call("episode_demo")).structuredContent
+        assert episodes["successes"]==1 and episodes["rounds"]==2
+        token=dict(batch=episodes["batch"],trial=0,receipt=episodes["results"][0]["receipt"])
+        assert (await call("episode_review",**token)).structuredContent["passed"]
+        assert (await call("episode_review",**token,at_ms=650)).structuredContent["events"][0]["ms"]==650
+        assert (await c.call_tool("episode_review",dict(token,receipt="f"*64))).isError
         summary=(await call("assembly02_report")).structuredContent
         assert summary["geometry"]=="incomplete" and summary["interfaces_passed"]==1
         assert (await call("runtime_check")).structuredContent["checks"]["robot"]

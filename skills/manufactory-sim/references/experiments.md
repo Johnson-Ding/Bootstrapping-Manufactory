@@ -16,7 +16,7 @@ The [workcell example](../examples/workcell/spec.json) contains a complete `tria
 
 - `duration_s` is a bounded positive duration up to 300 seconds. `commands` are strictly increasing `at_s` times starting at or after zero. `ctrl` maps actuator names to control targets. Unchanged targets persist. Values apply at the first tick at or after the requested time.
 - Each check needs a unique `label`, a `metric` of `x`, `y`, `z` (body world position in m), `joint` (slide in m or hinge in radians) or `sensor` (scalar value), its named `target`, an inclusive `window_s` and one or more of `min`, `max`, `max_span`. Bounds are inclusive. Every sample in the window must pass. An empty check never passes.
-- `runs/<time>/trace.csv` records time, total active contacts, measurements in check order, generalized positions and control values in model order. `result.json` records the revision, engine, per-check extrema, sample counts and any failure. Exit codes are 0 for success, 1 for a failed trial, 2 for invalid input or a blocked operation.
+- `runs/<time>/trace.csv` records time, total active contacts, measurements in check order, generalized positions and control values in model order. The terminal summary (also saved as `result.json` only with --report) includes the revision, engine, per-check extrema, sample counts and any failure. Exit codes are 0 for success, 1 for a failed trial, 2 for invalid input or a blocked operation.
 - Describe an open-loop schedule as scripted. Sensor data logged for verification does not imply sensor feedback or reinforcement learning. Mark any ground-truth object poses accessed by a controller.
 
 ## Longer experiments

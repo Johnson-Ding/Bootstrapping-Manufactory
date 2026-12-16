@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import csv
+import csv, json
 import math
 import xml.etree.ElementTree as ET
 from datetime import UTC, datetime
@@ -28,7 +28,9 @@ def local_file(case, name, prefix):
         f"Expected a relative file inside {prefix}/",
     )
     full = (case / path).resolve(strict=True)
-    require(full.is_relative_to(case.resolve()) and full.is_file(), f"Invalid file {name}")
+    require(
+        full.is_relative_to(case.resolve()) and full.is_file(), f"Invalid file {name}"
+    )
     return full
 
 
@@ -40,7 +42,10 @@ def named(get, name):
 
 
 def fields(values, key, nonempty=True):
-    require(isinstance(values, list) and (values or not nonempty), f"Expected list for {key}")
+    require(
+        isinstance(values, list) and (values or not nonempty),
+        f"Expected list for {key}",
+    )
     for v in values:
         require(isinstance(v, str) and v.strip(), f"Empty value in {key}")
 
@@ -73,7 +78,9 @@ def load_case(case):
         if "file" in node.attrib:
             local_file(case, node.get("file"), "assets")
     model = mj.MjModel.from_xml_path(str(case / "scene.xml"))
-    require(0.00001 <= model.opt.timestep <= 0.02, "Review expects timestep 0.00001–0.02 s")
+    require(
+        0.00001 <= model.opt.timestep <= 0.02, "Review expects timestep 0.00001–0.02 s"
+    )
     for group, prop, resolver in (
         ("views", "camera", model.camera),
         ("objects", "body", model.body),
@@ -94,7 +101,10 @@ def load_case(case):
         require(set(obj["refs"]) <= refs, f"Unknown evidence in {obj['body']}")
     if sources:
         used = {ref for obj in spec["objects"] for ref in obj["refs"]}
-        require(used - {"brief", "estimate"}, "Cite at least one inspected frame in objects[].refs")
+        require(
+            used - {"brief", "estimate"},
+            "Cite at least one inspected frame in objects[].refs",
+        )
     if "trial" in spec:
         validate_trial(model, spec["trial"])
     return spec, sources, model
@@ -142,7 +152,9 @@ def audit(model, spec):
         errors.append("初始静置时穿透超过 2 mm，请核对碰撞面。")
     if peak.max() > 0.01:
         i = int(peak.argmax())
-        errors.append(f"静置时 {model.body(i).name or i} 移动超过 10 mm，请核对支撑或初始控制。")
+        errors.append(
+            f"静置时 {model.body(i).name or i} 移动超过 10 mm，请核对支撑或初始控制。"
+        )
     bodies = []
     for o in spec["objects"]:
         i = model.body(o["body"]).id
@@ -213,7 +225,8 @@ def validate_trial(model, plan):
     for event in plan["commands"]:
         t = event["at_s"]
         require(
-            number(t) and prev < t < duration and t >= 0, "Commands must be ordered and in range"
+            number(t) and prev < t < duration and t >= 0,
+            "Commands must be ordered and in range",
         )
         prev = t
         for name, value in event["ctrl"].items():
@@ -237,11 +250,15 @@ def validate_trial(model, plan):
             and hi - lo >= model.opt.timestep,
             "Check needs at least one simulation tick in range",
         )
-        require(any(k in c for k in ("min", "max", "max_span")), f"No bound for {label}")
+        require(
+            any(k in c for k in ("min", "max", "max_span")), f"No bound for {label}"
+        )
         for k in ("min", "max", "max_span"):
             require(k not in c or number(c[k]), f"Bad bound for {label}")
         require(c.get("max_span", 0) >= 0, "max_span must be non-negative")
-        require(c.get("min", -math.inf) <= c.get("max", math.inf), "min cannot exceed max")
+        require(
+            c.get("min", -math.inf) <= c.get("max", math.inf), "min cannot exceed max"
+        )
         if c["metric"] in ("x", "y", "z"):
             named(model.body, c["target"])
         elif c["metric"] == "sensor":
@@ -265,7 +282,7 @@ def sample(data, c):
     return float(data.body(name).xpos["xyz".index(key)])
 
 
-def trial(model, plan, case, revision):
+def trial(model, plan, case, revision, *, report=False):
     """Run the declared control schedule only. Never write object poses."""
     out = case / "runs" / datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ")
     out.mkdir(parents=True)
@@ -315,18 +332,24 @@ def trial(model, plan, case, revision):
             and high <= c.get("max", math.inf)
             and high - low <= c.get("max_span", math.inf)
         )
-        results.append({"check": c, "samples": len(v), "low": low, "high": high, "passed": ok})
+        results.append(
+            {"check": c, "samples": len(v), "low": low, "high": high, "passed": ok}
+        )
     success = not failure and all(r["passed"] for r in results)
-    write_json(
-        out / "result.json",
-        {
-            "revision": revision,
-            "passed": success,
-            "failure": failure,
-            "observed_s": float(data.time),
-            "checks": results,
-            "engine": mj.__version__,
-        },
+    failed = next((r["check"]["label"] for r in results if not r["passed"]), None)
+    result = dict(
+        revision=revision,
+        passed=success,
+        failure=failure,
+        reason=failure or failed or "completed",
+        stage=failed or "complete",
+        observed_s=float(data.time),
+        checks=results,
+        engine=mj.__version__,
+        successes=int(success),
+        rounds=1,
     )
-    print(out / "result.json")
+    if report:
+        write_json(out / "result.json", result)
+    print(json.dumps(result))
     return success
