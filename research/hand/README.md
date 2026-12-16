@@ -46,6 +46,6 @@ Apache-2.0 covers project source under the root [license](../../LICENSE). [Locke
 
 项目源码采用根目录 Apache-2.0 许可。运行和训练依赖见锁文件，另选 CadQuery 2.8.0，均单独安装并遵循上游许可。接触台不依赖厂商模型。
 
-The bench uses a timed controller. See [N1 v3.2](../n1/README.md) for perception, motion planning, residual weights, offline evaluation and missing scene dependencies. No assembly score follows from the bench.
+The bench uses a timed controller. See [N1 v3.2.1](../n1/README.md) for perception, motion planning, residual weights, offline evaluation and missing scene dependencies. No assembly score follows from the bench.
 
-台架采用定时控制。[N1 v3.2](../n1/README.md)另提供感知、动作规划、残差权重、独立判分和缺失依赖说明。不能由台架结果推断装配成绩。
+台架采用定时控制。[N1 v3.2.1](../n1/README.md)另提供感知、动作规划、残差权重、独立判分和缺失依赖说明。不能由台架结果推断装配成绩。

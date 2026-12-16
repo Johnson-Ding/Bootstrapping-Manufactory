@@ -6,10 +6,10 @@ from .servo import Goal, logrot, norm
 from .handle import BASIS, Search
 from .retention import Retention, opposition
 from .runtime import Move, Request
+from .viewpoints import REVIEW, VIEWS, VISIBLE, Views, recovery_views
 
 SHOES = ("f1", "f2", "thumb")
 MOUNTS = {"f1": [-28, 36, 0], "f2": [28, 36, 0], "thumb": [0, -36, 0]}
-VIEWS = ((-0.45, 0.92), (0.0, 0.87), (0.5, 1.12), (0.5, 0.65), (-0.5, 1.25), (0.0, 1.35))
 APPROACHES = ((-58, 0, 62), (-30, 35, 70), (-30, -35, 70), (0, 0, 85))
 OPEN = -0.16
 CLOSED = 0.135
@@ -71,7 +71,7 @@ class Brain:
         self.evidence = {}
         self.stage = "scrape"
         self.phase = "home"
-        self.views = set()
+        self.views = Views()
         self.blocked = set()
         self.route = 0
         self.target = self.pick = self.anchor = self.before = None
@@ -167,38 +167,35 @@ class Brain:
         s = obs.hands["right"]
         if self.lookup != (self.stage, key):
             self.lookup = (self.stage, key)
-            self.views.clear()
-        if len(self.views) == len(VIEWS):
+            self.views = Views()
+        if len(self.views.seen) == len(VIEWS):
             self.reason = f"{key} not localizable for {self.stage} across reachable views"
-            return Request("blocked", self.reason, tuple(sorted(self.views)))
-        i = next(j for j in range(len(VIEWS)) if j not in self.views)
-        self.views.add(i)
+            return Request("blocked", self.reason, tuple(self.views.seen))
+        find_tool = key == "scraper" and obs.search is not None and not self.held
+        visible = find_tool and (
+            len(obs.search.palms["right"].rays) >= 36 or bool(self.search.history)
+        )
+        guided = find_tool and self.search.hint is not None and obs.search.offset is not None
+        options = (
+            recovery_views(self.search.hint, obs.search)
+            if guided
+            else VISIBLE
+            if visible
+            else VIEWS
+        )
+        i, head = self.views.select(obs, options)
         # Clear the right wrist from the camera cone, retain a held part.
         x = s.xyz.copy()
         if not self.held:
             x += np.clip(np.array([515.0, -75.0, 1010.0]) - x, [-109, -85, -25], [75, 60, 30])
-        head = VIEWS[i]
         rot = logrot(s.R) if self.held else [0, -0.38, 0]
-        if key == "scraper" and obs.search is not None and not self.held and i > 0:
-            # A wrist bearing without depth is a search cue, never a pick.
-            # Shift the arm out of the head cone and vary wrist pitch to
-            # expose different surfaces. Stay in the existing scan envelope.
-            visible = len(obs.search.palms["right"].rays) >= 36 or bool(self.search.history)
-            if visible:
-                head = ((-0.30, 0.98), (-0.45, 0.92), (-0.18, 1.04), (-0.5, 0.78), (0.0, 0.96))[
-                    i - 1
-                ]
-                x = s.xyz + np.clip(
-                    np.array([490.0, -120.0, 1000.0]) - s.xyz, [-80, -65, -30], [65, 85, 35]
-                )
-                rot = [0, (-0.785 if i % 2 else -0.48), 0]
-        if key == "scraper" and not self.held and self.search.hint is not None:
-            hint = self.search.hint
-            bearing = np.clip(np.arctan2(hint[1], max(1, hint[0])), -0.60, 0.60)
-            head = (
-                float(np.clip(bearing + (0.0, 0.16, -0.12, 0.24, -0.06, 0.12)[i], -0.68, 0.68)),
-                (0.92, 0.99, 1.04, 0.86, 0.79, 1.14)[i],
+        if visible and i > 0:
+            x = s.xyz + np.clip(
+                np.array([490.0, -120.0, 1000.0]) - s.xyz, [-80, -65, -30], [65, 85, 35]
             )
+            rot = [0, (-0.785 if i % 2 else -0.48), 0]
+        if guided:
+            hint = self.search.hint
             aim = hint + [-22 if i % 2 == 0 else 22, 118 if i % 2 == 0 else 86, 110]
             aim[2] = np.clip(aim[2], 970, 1040)
             x = s.xyz + np.clip(aim - s.xyz, [-85, -75, -30], [75, 80, 50])
@@ -286,7 +283,7 @@ class Brain:
         self.held = self.loaded = False
         self.anchor = None
         self.route = (self.route + 1) % len(APPROACHES)
-        self.views.clear()
+        self.views = Views()
         self.lookup = None
         self.pick = None
         # Power down before leaving the work. Reopen and resense after retreat.
@@ -300,7 +297,6 @@ class Brain:
         if self.phase == "scan":
             if last == "timeout":
                 # An unfinished camera movement proves nothing about visibility.
-                self.views.clear()
                 if self.held:
                     return self.use(o) if self.stage != "load" else self.test(o)
                 self.phase = "reobserve"
@@ -354,7 +350,7 @@ class Brain:
     def mark(self, o, detail, release=True):
         self.evidence[self.stage] = {"ms": o.ms, "observation": detail}
         self.blocked.clear()
-        self.views.clear()
+        self.views = Views()
         self.lookup = None
         if self.held and release:
             self.held = self.loaded = False
@@ -632,7 +628,7 @@ class Brain:
             self.confirm = o.ms
             return self.move(o, "verify_complete", dwell=300)
         if self.stage != k:
-            self.views.clear()
+            self.views = Views()
         self.stage = k
         if not item(k):
             return self.test(o)
@@ -652,7 +648,7 @@ class Brain:
     def review(self, o, interrupted=False):
         if self.reviewing is None:
             self.reviewing = self.last_move
-            self.looks = 0
+            self.looks = Views()
             self.interrupted = interrupted
         g = self.guard
         if self.phase == "review":
@@ -677,7 +673,11 @@ class Brain:
                         dwell=previous.dwell,
                     )
                 self.reviewing = previous
-            if self.interrupted or (g.signal == "sliding" and g.count >= 2) or self.looks >= 3:
+            if (
+                self.interrupted
+                or (g.signal == "sliding" and g.count >= 2)
+                or len(self.looks.seen) >= len(REVIEW)
+            ):
                 # Do not drag a potentially detached tool across the bench.
                 # Lower locally, then release and reacquire from a fresh view.
                 s = o.hands["right"]
@@ -686,13 +686,16 @@ class Brain:
                 return self.move(
                     o, "reseat", s.xyz - [0, 0, dz], speed=22, rot=logrot(s.R), watch="", dwell=240
                 )
-        head = ((-0.34, 0.91), (-0.50, 0.98), (-0.28, 1.02))[self.looks]
-        self.looks += 1
+        _, head = self.looks.select(o, REVIEW)
         self.recovery = g.signal or "verify_clearance"
         return self.move(o, "review", aux={"head": list(head)}, dwell=460)
 
     def decide(self, o, last):
         self.last_ms = o.ms
+        if self.phase == "scan":
+            self.views.finish(o, last)
+        elif self.phase == "review":
+            self.looks.finish(o, last)
         self.recovery = None
         if self.guard is not None:
             if self.phase == "reseat":

@@ -4,6 +4,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from .viewpoints import calibration
+
 # Nominal 84 x 32 x 30 mm rectangular grip, along the diagonal of the
 # existing -45 degree grasp. Deliberately reject rotations outside this family.
 C = np.sqrt(0.5)
@@ -72,11 +74,14 @@ class View:
     palms: dict
     orange: np.ndarray | None = None
     blade: np.ndarray | None = None
+    head: tuple | None = None
+    offset: np.ndarray | None = None
 
     def summary(self):
         return {
             "strips": self.strips,
             "head_mm": self.origin,
+            "head_rad": self.head,
             "full_pixels": {s: len(p.rays) for s, p in self.palms.items()},
         }
 
@@ -106,6 +111,7 @@ def view(images, cloud, roi, cal, wrists):
         {s: bearings(im, wrists[s]) for s, im in zip(("right", "left"), images[1:])},
         cloud[roi & chroma(images[0])],
         cloud[roi & blue],
+        *calibration(cal["rotation"]),
     )
 
 
