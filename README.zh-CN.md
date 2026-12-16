@@ -63,6 +63,12 @@ uv run --frozen python demo.py --equipment
 
 [独立运行 N1-Public-01 工位](research/n1_public/README.md) · [单文件 MJCF](research/n1_public/station.xml)。无需外部资产，可在初态读取三路相机和 24 路传感器。该工位不计入原实验成绩。
 
+用 14 路原生执行器运行定时抓取和主动松手两个脚本。独立判分应仅通过持稳正例。
+
+```sh
+uv run --frozen python -m research.n1_public.task demo outputs/grip
+```
+
 ## 02 · 具身 Harness
 
 System 2 每 200 毫秒接收最新观测，System 0 持续执行。动作超时触发重规划，脱手后由适配器在当前场景重新定位和抓取。默认不设任务时限。策略声明完成后，裁判才按冻结条件检查封存记录。

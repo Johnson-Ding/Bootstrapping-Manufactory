@@ -61,7 +61,13 @@ uv run --frozen python demo.py --equipment
 
 Each command creates a new workcell. Open the printed technical review for dimensions, camera views, drift and contact checks. Open the last path for the preview. Without `--native` it switches between a Blender still and MuJoCo at the same pose. The first two examples contain fixtures only. The last adds a simplified BH-03i platform with palm cameras. All workpieces here are fixed. The 0.35 s initial audit cannot establish reachability, detect every fixed-to-fixed overlap or certify a process.
 
-[Open the standalone N1-Public-01 workcell](research/n1_public/README.md) · [MJCF](research/n1_public/station.xml). Inspect three cameras and 24 sensor channels at time zero without external assets. No task is scored.
+[Open the standalone N1-Public-01 workcell](research/n1_public/README.md) · [MJCF](research/n1_public/station.xml). Inspect three cameras and 24 sensor channels at time zero without external assets.
+
+Run a timed grasp and deliberate release with the 14 native actuators. The offline judge should pass only the hold script. These checks are separate from N1-Maker.
+
+```sh
+uv run --frozen python -m research.n1_public.task demo outputs/grip
+```
 
 ## 02 · Embodied Harness
 
