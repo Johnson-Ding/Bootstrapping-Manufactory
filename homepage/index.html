@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>Manufactory Skills — 把你的工位搬进仿真环境</title>
+<title>Real2Sim-Manufactory — 从真实场景到虚拟世界，从仿真走向自主制造。</title>
 <script>
 const preference = 'manufactory-site.language'
-const titles = {en: 'Manufactory Skills — Bring your workcell into simulation', 'zh-CN': 'Manufactory Skills — 把你的工位搬进仿真环境'}
+const titles = {en: 'Real2Sim-Manufactory — From real-world settings to virtual worlds. From simulation to autonomous manufacturing.', 'zh-CN': 'Real2Sim-Manufactory — 从真实场景到虚拟世界，从仿真走向自主制造。'}
 function matchLanguage(tag) {
   const base = String(tag).split(/[-_]/)[0].toLowerCase()
   return base === 'zh' ? 'zh-CN' : base === 'en' ? 'en' : null
@@ -218,7 +218,7 @@ details:not([open]) .opened,details[open] .closed{display:none}
 @media(max-width:800px){
  :root{--pad:6vw}
  header{height:65px}
- .brand{font-size:21px;gap:7px}
+ .brand{font-size:min(5.2vw,21px);gap:7px}
  .mark{width:29px}
  .lang{font-size:13px;gap:5px}
  .utilities .link{display:none}
@@ -290,8 +290,8 @@ pre{color:var(--signal);font:14px/1.75 var(--mono);white-space:pre-wrap;overflow
 /* The opening illustration and the two technical views use different scenes. */
 .hero{display:grid;grid-template-columns:43% 57%;min-height:0;background:#101214}
 .hero .intro{padding-block:56px;margin-left:var(--pad);max-width:unset}
-.hero h1{font-size:clamp(44px,4.8vw,88px)}
-html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
+.hero h1{font-size:min(3.25vw,52px);text-wrap:balance}
+html[lang=en] .hero h1{font-size:min(2.85vw,46px)}
 .hero .intro p{max-width:95%}
 .hero figure.illustration{position:relative;inset:auto;height:auto;min-height:100%;margin:0;aspect-ratio:8/5;width:100%;isolation:isolate}
 .illustration img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
@@ -315,8 +315,6 @@ html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
 @media(max-width:1150px){
  .hero .intro{padding-block:42px}
  .hero .actions{margin-top:22px}
- .hero h1{font-size:4.95vw}
- html[lang=en] .hero h1{font-size:4.2vw}
  .hero .intro p{font-size:16px}
  .hero .actions>*{font-size:14px}
  .hero .actions{gap:12px}
@@ -327,8 +325,8 @@ html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
  .hero{display:block}
  .hero .intro{margin:0;padding:36px var(--pad) 0}
  .hero .intro p{max-width:35em}
- .hero h1{font-size:clamp(40px,11.35vw,62px)}
- html[lang=en] .hero h1{font-size:clamp(31px,10vw,58px)}
+ .hero h1{font-size:min(7.7vw,48px)}
+ html[lang=en] .hero h1{font-size:min(6.8vw,42px)}
  .hero .actions{margin:18px 0 14px}
  .hero figure.illustration{width:100%;height:auto;aspect-ratio:4/5;min-height:0}
  .illustration:after{background:linear-gradient(180deg,#101214,transparent 9%,transparent 76%,#101214a1 90%,#101214fa)}
@@ -414,7 +412,7 @@ html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
 </defs>
 </svg>
 <header class="wrap dark flex">
-<a class="brand" href="#top"><svg class="mark" aria-hidden="true" viewBox="0 0 40 30"><path d="M0 28 9 2H17L8 28ZM11 28 20 2H28L19 28ZM22 28 31 2H39L30 28ZM33 28 39 11V28Z"/></svg>Manufactory</a>
+<a class="brand" href="#top"><svg class="mark" aria-hidden="true" viewBox="0 0 40 30"><path d="M0 28 9 2H17L8 28ZM11 28 20 2H28L19 28ZM22 28 31 2H39L30 28ZM33 28 39 11V28Z"/></svg>Real2Sim-Manufactory</a>
 <nav>
 <a href="#download"><span lang="zh-CN">下载与安装</span><span lang="en">Install</span></a>
 <a href="#skills"><span lang="zh-CN">优势</span><span lang="en">Why Skills</span></a>
@@ -429,7 +427,7 @@ html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
 <section class="hero dark">
 <div class="intro">
 <div class="eyebrow">MANUFACTORY SKILLS</div>
-<h1><span lang="zh-CN">把你的工位<br>搬进仿真环境</span><span lang="en">Bring your workcell<br>into simulation</span></h1>
+<h1><span lang="zh-CN">从真实场景到虚拟世界，从仿真走向自主制造。</span><span lang="en">From real-world settings to virtual worlds. From simulation to autonomous manufacturing.</span></h1>
 <p><span lang="zh-CN">用 Manufactory Skills 结合工厂视频和实测尺寸重建工位。核对布局后，按工艺定义任务和验收条件。</span><span lang="en">Use Manufactory Skills to model your workcell from video and measurements. Check the layout, define a task and set acceptance criteria.</span></p>
 <div class="actions">
 <a class="primary" href="../downloads/manufactory-sim.zip" download="manufactory-sim.zip"><span lang="zh-CN">下载 Skills</span><span lang="en">Skills ZIP</span> <svg class="icon" aria-hidden="true"><use href="#down"/></svg></a>

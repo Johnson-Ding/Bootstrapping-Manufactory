@@ -1,4 +1,6 @@
-# Manufactory
+# Real2Sim-Manufactory
+
+From real-world settings to virtual worlds. From simulation to autonomous manufacturing.
 
 [简体中文](README.zh-CN.md) · [Local homepage](homepage/index.html) · [Provenance · Apache-2.0](PROVENANCE.md)
 

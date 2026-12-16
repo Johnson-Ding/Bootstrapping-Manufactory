@@ -1,4 +1,6 @@
-# Manufactory
+# Real2Sim-Manufactory
+
+从真实场景到虚拟世界，从仿真走向自主制造。
 
 [English](README.md) · [本地主页](homepage/index.html) · [来源与 Apache-2.0 许可](PROVENANCE.md)
 
