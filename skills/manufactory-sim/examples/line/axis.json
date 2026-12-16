@@ -1,0 +1,1 @@
+{"interface":"linear-x","joint":"travel","sensor":"encoder","tool":"pallet","stroke_mm":500,"mass_kg":1.2,"kp":420,"kv":40}

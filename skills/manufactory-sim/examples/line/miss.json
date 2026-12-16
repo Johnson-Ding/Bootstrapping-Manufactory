@@ -1,0 +1,7 @@
+{
+  "object":"carriage","budget_ms":2200,
+  "steps":[
+    {"operation":"align","command_mm":155,"target_mm":155,"tolerance_mm":1,"hold_ms":150,"duration_ms":900},
+    {"operation":"inspect","command_mm":420,"target_mm":430,"tolerance_mm":1,"hold_ms":200,"duration_ms":1100}
+  ]
+}

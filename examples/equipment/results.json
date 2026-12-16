@@ -1,0 +1,288 @@
+[
+  {
+    "station": "Cell",
+    "run": "Cell A",
+    "revision": "cell-v1",
+    "sim_s": 76.61,
+    "passed": true,
+    "modules": {
+      "BH_f1": {
+        "receipt": true,
+        "max_mm": 0.198,
+        "max_deg": 0.303,
+        "passed": true
+      },
+      "BH_f2": {
+        "receipt": true,
+        "max_mm": 0.364,
+        "max_deg": 0.024,
+        "passed": true
+      },
+      "BH_thumb": {
+        "receipt": true,
+        "max_mm": 0.129,
+        "max_deg": 0.084,
+        "passed": true
+      }
+    },
+    "fastening": 3
+  },
+  {
+    "station": "Maker",
+    "run": "Maker A",
+    "revision": "hinged-v1",
+    "sim_s": 46.6,
+    "passed": false,
+    "modules": {
+      "BH_f1": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 534.547635254067,
+        "final_deg": 89.79609450658322
+      },
+      "BH_f2": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 480.4514885013041,
+        "final_deg": 89.79610326340952
+      },
+      "BH_thumb": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 430.38104736401414,
+        "final_deg": 89.79611204761666
+      }
+    },
+    "checks": {
+      "opened": true,
+      "scraped": true,
+      "removed": true,
+      "closed": true,
+      "drive": false,
+      "link": false,
+      "pin": false,
+      "pad": false,
+      "bent": false,
+      "touch_test": false,
+      "module_test": false,
+      "BH_f1": false,
+      "BH_f2": false,
+      "BH_thumb": false,
+      "rest": false,
+      "load": false,
+      "release": false,
+      "screw_0": false,
+      "screw_1": false,
+      "screw_2": false,
+      "screw_3": false,
+      "screw_4": false,
+      "screw_5": false,
+      "load_then_release": false,
+      "stable_BH_f1": false,
+      "stable_BH_f2": false,
+      "stable_BH_thumb": false,
+      "recorded": true
+    },
+    "screws": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "fastening": 0
+  },
+  {
+    "station": "Maker",
+    "run": "Maker B",
+    "revision": "open-v1",
+    "sim_s": 71.7,
+    "passed": false,
+    "modules": {
+      "BH_f1": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 474.9171569126702,
+        "final_deg": 32.262923805963226
+      },
+      "BH_f2": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 247.8423888688913,
+        "final_deg": 121.93210691414491
+      },
+      "BH_thumb": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 417.27345174479893,
+        "final_deg": 99.61708695535165
+      }
+    },
+    "checks": {
+      "scraped": true,
+      "removed": true,
+      "drive": true,
+      "link": false,
+      "pin": false,
+      "pad": false,
+      "bent": false,
+      "touch_test": false,
+      "module_test": false,
+      "BH_f1": false,
+      "BH_f2": false,
+      "BH_thumb": false,
+      "rest": false,
+      "load": false,
+      "release": false,
+      "screw_0": false,
+      "screw_1": false,
+      "screw_2": false,
+      "screw_3": false,
+      "screw_4": false,
+      "screw_5": false,
+      "load_then_release": false,
+      "stable_BH_f1": false,
+      "stable_BH_f2": false,
+      "stable_BH_thumb": false,
+      "recorded": true
+    },
+    "screws": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "fastening": 0
+  },
+  {
+    "station": "Maker",
+    "run": "Maker C",
+    "revision": "open-v2",
+    "sim_s": 29.98,
+    "passed": false,
+    "modules": {
+      "BH_f1": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 537.7461843285403,
+        "final_deg": 57.27381680723443
+      },
+      "BH_f2": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 487.86325908868946,
+        "final_deg": 57.27382307248446
+      },
+      "BH_thumb": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 382.1560055810084,
+        "final_deg": 57.2738294108898
+      }
+    },
+    "checks": {
+      "scraped": false,
+      "removed": false,
+      "drive": false,
+      "link": false,
+      "pin": false,
+      "pad": false,
+      "bent": false,
+      "touch_test": false,
+      "module_test": false,
+      "BH_f1": false,
+      "BH_f2": false,
+      "BH_thumb": false,
+      "rest": false,
+      "load": false,
+      "release": false,
+      "screw_0": false,
+      "screw_1": false,
+      "screw_2": false,
+      "screw_3": false,
+      "screw_4": false,
+      "screw_5": false,
+      "load_then_release": false,
+      "stable_BH_f1": false,
+      "stable_BH_f2": false,
+      "stable_BH_thumb": false,
+      "recorded": true
+    },
+    "screws": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "fastening": 0
+  },
+  {
+    "station": "Maker",
+    "run": "Maker D",
+    "revision": "open-v2",
+    "sim_s": 29.15,
+    "passed": false,
+    "modules": {
+      "BH_f1": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 472.2614734737088,
+        "final_deg": 0.02642112859220549
+      },
+      "BH_f2": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 469.6674969805274,
+        "final_deg": 0.02829485567401852
+      },
+      "BH_thumb": {
+        "receipt": false,
+        "stable": false,
+        "final_mm": 398.62303617690986,
+        "final_deg": 0.03017433588001338
+      }
+    },
+    "checks": {
+      "scraped": true,
+      "removed": false,
+      "drive": false,
+      "link": false,
+      "pin": false,
+      "pad": false,
+      "bent": false,
+      "touch_test": false,
+      "module_test": false,
+      "BH_f1": false,
+      "BH_f2": false,
+      "BH_thumb": false,
+      "rest": false,
+      "load": false,
+      "release": false,
+      "screw_0": false,
+      "screw_1": false,
+      "screw_2": false,
+      "screw_3": false,
+      "screw_4": false,
+      "screw_5": false,
+      "load_then_release": false,
+      "stable_BH_f1": false,
+      "stable_BH_f2": false,
+      "stable_BH_thumb": false,
+      "recorded": true
+    },
+    "screws": [
+      false,
+      false,
+      false,
+      false,
+      false,
+      false
+    ],
+    "fastening": 0
+  }
+]

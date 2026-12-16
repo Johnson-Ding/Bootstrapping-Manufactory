@@ -1,0 +1,125 @@
+<mujoco model="Bench grasp">
+  <compiler angle="degree"/>
+  <option timestep="0.001" gravity="0 0 -9.81" integrator="implicitfast"
+          cone="elliptic" impratio="10" iterations="60"/>
+  <visual>
+    <global offwidth="1120" offheight="700"/>
+    <map znear="0.003" zfar="12" shadowscale="1.2"/>
+    <quality shadowsize="2048" offsamples="4"/>
+    <headlight ambient=".38 .38 .41" diffuse=".5 .48 .46" specular=".15 .15 .15"/>
+  </visual>
+  <asset>
+    <texture name="tiles" type="2d" builtin="checker" width="256" height="256"
+             rgb1=".24 .29 .34" rgb2=".28 .33 .38"/>
+    <material name="floor" texture="tiles" texrepeat="6 6" texuniform="true"/>
+    <material name="wall" rgba=".63 .69 .72 1"/>
+    <material name="blue" rgba=".08 .25 .32 1"/>
+    <material name="gray" rgba=".29 .37 .44 1"/>
+    <material name="light" rgba=".8 .86 .86 1"/>
+    <material name="black" rgba=".08 .11 .15 1"/>
+    <material name="ochre" rgba=".96 .53 .11 1"/>
+    <material name="wood" rgba=".69 .48 .31 1"/>
+    <material name="teal" rgba=".07 .71 .65 1"/>
+  </asset>
+  <default>
+    <geom type="box" material="gray" solref=".004 1" friction="1 .003 .0001"/>
+    <default class="trim"><geom contype="0" conaffinity="0" mass="0"/></default>
+    <default class="digit">
+      <joint type="slide" axis="-1 0 0" range="0 .029" damping="2" armature=".015"/>
+      <geom material="blue"/>
+      <site type="box" pos="0 0 -.127" size=".011 .019 .027" rgba="0 0 0 0"/>
+      <position kp="640" kv="8" ctrlrange="0 .029" forcerange="-6 6"/>
+    </default>
+  </default>
+  <worldbody>
+    <light pos="-.8 -.8 2.6" dir=".4 .4 -1" diffuse=".75 .69 .59" cutoff="65"/>
+    <light pos=".9 .2 2" dir="-.5 -.25 -1" diffuse=".3 .34 .43" castshadow="false"/>
+    <geom type="plane" size="5 5 .05" material="floor"/>
+    <geom pos="0 .94 1.4" size="5 .025 1.4" material="wall"/>
+    <geom pos="0 .89 1.25" size=".86 .02 .36" material="blue"/>
+    <geom pos="0 .825 1.58" size=".87 .09 .015" material="wood"/>
+    <geom pos=".41 .79 1.675" size=".12 .08 .08" material="light"/>
+    <geom pos=".17 .79 1.65" size=".09 .08 .055" material="ochre"/>
+    <camera name="room" pos="1.08 -1.73 1.63" xyaxes=".85 .53 0 -.16 .26 .95" fovy="32"/>
+    <camera name="overhead" pos="0 0 2.4" xyaxes="1 0 0 0 1 0" fovy="38"/>
+    <camera name="detail" pos=".31 -.6 .987" xyaxes=".95 .319 0 -.048 .144 .99" fovy="37"/>
+    <body name="bench" pos="0 0 .745">
+      <geom size=".72 .41 .035" material="wood"/>
+      <geom pos="-.645 -.35 -.39" size=".035 .035 .355"/>
+      <geom pos=".645 -.35 -.39" size=".035 .035 .355"/>
+      <geom pos="-.645 .35 -.39" size=".035 .035 .355"/>
+      <geom pos=".645 .35 -.39" size=".035 .035 .355"/>
+      <geom pos="0 -.385 -.07" size=".66 .018 .035" material="blue"/>
+    </body>
+    <body name="printer" pos="-.43 .06 .78">
+      <geom pos="0 0 .032" size=".213 .21 .032" material="black"/>
+      <geom pos="0 .185 .268" size=".212 .024 .21" material="gray"/>
+      <geom pos=".196 0 .268" size=".017 .21 .21" material="light"/>
+      <geom pos="-.196 0 .268" size=".017 .21 .21" material="light"/>
+      <geom pos="0 0 .48" size=".213 .21 .03" material="light"/>
+      <geom pos="0 .01 .12" size=".154 .151 .009" material="ochre"/>
+      <geom pos="0 .027 .38" size=".18 .018 .015" material="black"/>
+      <geom pos=".061 .027 .346" size=".039 .035 .039" material="teal"/>
+      <geom pos="0 -.21 .479" size=".067 .004 .017" material="black"/>
+      <body name="door" pos="-.206 -.22 .26">
+        <joint type="hinge" name="hinge" axis="0 0 -1" range="0 110" damping=".15"/>
+        <geom pos=".206 0 0" size=".206 .006 .189" rgba=".25 .46 .55 .22" mass=".45"/>
+        <geom pos=".391 -.02 0" size=".012 .016 .071" material="black" mass=".05"/>
+      </body>
+    </body>
+    <body name="stand" pos=".135 -.08 .795">
+      <geom size=".198 .155 .015" material="blue"/>
+      <geom pos="0 .32 0" size=".11 .095 .015" material="gray"/>
+      <geom pos="0 .32 .29" size=".045 .045 .29" material="light"/>
+      <geom pos="0 .14 .555" size=".053 .23 .036" material="blue"/>
+      <geom pos="-.038 0 .465" size=".011 .034 .063" material="gray"/>
+      <geom pos=".038 0 .465" size=".011 .034 .063" material="gray"/>
+      <geom pos=".38 .025 .015" size=".101 .155 .03" material="gray"/>
+      <geom pos=".38 .025 .046" size=".085 .14 .004" material="black"/>
+      <geom pos=".364 -.032 .067" size=".028 .046 .017" material="light"/>
+      <geom type="cylinder" pos=".418 .088 .074" size=".033 .024" material="teal"/>
+    </body>
+    <body name="part" pos=".135 -.08 .845">
+      <freejoint/>
+      <geom name="part_surface" type="cylinder" size=".035 .035" mass=".03" material="teal"/>
+      <geom class="trim" type="cylinder" pos="0 0 .035" size=".016 .0004" material="light"/>
+    </body>
+    <body name="wrist" pos=".135 -.08 .972" gravcomp="1">
+      <joint name="lift" type="slide" axis="0 0 1" range="0 .125" damping="6"/>
+      <geom type="cylinder" size=".082 .023" mass=".29" material="ochre"/>
+      <geom type="cylinder" pos="0 0 .029" size=".05 .012" mass=".08" material="black"/>
+      <geom type="cylinder" pos="0 0 .107" size=".024 .079" mass=".13" material="light"/>
+      <geom pos="0 -.086 0" size=".019 .017 .014" mass=".02" material="black"/>
+      <camera name="wrist_cam" pos="0 -.093 -.018" xyaxes="1 0 0 0 .76 .65" fovy="72"/>
+      <body name="rear" pos="0 .064 0" euler="0 0 90" childclass="digit">
+        <joint name="a"/>
+        <geom pos="0 0 -.063" size=".008 .013 .04" mass=".042"/>
+        <geom pos="0 0 -.127" size=".008 .016 .025" material="black" mass=".017"/>
+        <site name="tip_a"/>
+      </body>
+      <body name="left" pos="-.055425626 -.032 0" euler="0 0 210" childclass="digit">
+        <joint name="b"/>
+        <geom pos="0 0 -.063" size=".008 .013 .04" mass=".042"/>
+        <geom pos="0 0 -.127" size=".008 .016 .025" material="black" mass=".017"/>
+        <site name="tip_b"/>
+      </body>
+      <body name="right" pos=".055425626 -.032 0" euler="0 0 330" childclass="digit">
+        <joint name="c"/>
+        <geom pos="0 0 -.063" size=".008 .013 .04" mass=".042"/>
+        <geom pos="0 0 -.127" size=".008 .016 .025" material="black" mass=".017"/>
+        <site name="tip_c"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="height" joint="lift" kp="2000" kv="73" ctrlrange="0 .125" forcerange="-30 30"/>
+    <position class="digit" name="grip_a" joint="a"/>
+    <position class="digit" name="grip_b" joint="b"/>
+    <position class="digit" name="grip_c" joint="c"/>
+  </actuator>
+  <sensor>
+    <touch name="force_a" site="tip_a"/>
+    <touch name="force_b" site="tip_b"/>
+    <touch name="force_c" site="tip_c"/>
+  </sensor>
+</mujoco>

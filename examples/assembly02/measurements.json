@@ -1,0 +1,117 @@
+{
+  "run": "assembly02",
+  "revision": "inspection-v1",
+  "window_s": 2,
+  "reference": "J7",
+  "interfaces": {
+    "adapter_board relative to mount_plate": {
+      "max_mm": 1.209,
+      "max_deg": 0.358,
+      "receipt": true
+    },
+    "base_box relative to mount_plate": {
+      "max_mm": 0.337,
+      "max_deg": 3.816,
+      "receipt": true
+    },
+    "spread_servo_case relative to base_box": {
+      "max_mm": 23.424,
+      "max_deg": 140.912,
+      "receipt": false
+    }
+  },
+  "parts": {
+    "mount_plate": {
+      "max_mm": 488.2632664499303,
+      "max_deg": 72.76685472961725
+    },
+    "adapter_board": {
+      "max_mm": 484.60557818124676,
+      "max_deg": 72.40874540020907
+    },
+    "base_box": {
+      "max_mm": 495.34189600321247,
+      "max_deg": 76.58308839260206
+    },
+    "camera_mount_decoupler": {
+      "max_mm": 113.39165006856693,
+      "max_deg": 88.99361759896671
+    },
+    "spread_servo_case": {
+      "max_mm": 539.8814418407654,
+      "max_deg": 114.0318034665041
+    },
+    "f1_gear": {
+      "max_mm": 273.0992614919067,
+      "max_deg": 36.42918918756282
+    },
+    "idler_pin": {
+      "max_mm": 944.2307746755715,
+      "max_deg": 16.146200311812706
+    },
+    "f2_gear": {
+      "max_mm": 436.3884224301383,
+      "max_deg": 72.76456974871437
+    },
+    "plate": {
+      "max_mm": 639.9513710926163,
+      "max_deg": 69.75545331266119
+    },
+    "thumb_mount": {
+      "max_mm": 147.89107201295408,
+      "max_deg": 48.27112678906698
+    },
+    "f1_bearing": {
+      "max_mm": 1016.3691313198668,
+      "max_deg": 156.90290779549412
+    },
+    "f2_bearing": {
+      "max_mm": 183.73078335129696,
+      "max_deg": 96.00251052186223
+    },
+    "f1_turret": {
+      "max_mm": 1021.7426331298765,
+      "max_deg": 31.188272286054623
+    },
+    "f2_turret": {
+      "max_mm": 245.73824811306676,
+      "max_deg": 83.26866636171215
+    },
+    "f1_servo_case": {
+      "max_mm": 1036.4154038893118,
+      "max_deg": 56.57682686754335
+    },
+    "f2_servo_case": {
+      "max_mm": 106.91868980074737,
+      "max_deg": 153.54105634711647
+    },
+    "thumb_servo_case": {
+      "max_mm": 1018.6384997376942,
+      "max_deg": 22.991541012412416
+    },
+    "f1_finger_link": {
+      "max_mm": 233.9398544097482,
+      "max_deg": 77.92599148469802
+    },
+    "f2_finger_link": {
+      "max_mm": 1078.607228318137,
+      "max_deg": 122.65605895252044
+    },
+    "thumb_finger_link": {
+      "max_mm": 225.5549305903724,
+      "max_deg": 160.27331085167683
+    },
+    "f1_fin": {
+      "max_mm": 1148.5220643083326,
+      "max_deg": 16.47214390082797
+    },
+    "f2_fin": {
+      "max_mm": 332.8049797328415,
+      "max_deg": 62.7771858453364
+    },
+    "thumb_fin": {
+      "max_mm": 1124.3641909769613,
+      "max_deg": 15.541357573350163
+    }
+  }
+}

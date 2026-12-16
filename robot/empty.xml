@@ -1,0 +1,11 @@
+<mujoco model="Factory workcell">
+  <compiler angle="radian"/>
+  <option timestep=".001"/>
+  <visual><headlight ambient=".38 .38 .38" diffuse=".65 .65 .65"/></visual>
+  <worldbody>
+    <light pos="1 -1 4" dir="0 0 -1"/>
+    <geom name="floor" type="plane" size="6 6 .1" rgba=".24 .3 .35 1"/>
+    <camera name="head" pos=".15 0 1.33" xyaxes="0 -1 0 .76 0 .65" fovy="72"/>
+  </worldbody>
+  <keyframe><key name="home"/></keyframe>
+</mujoco>

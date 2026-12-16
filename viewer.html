@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Manufactory · 工位预览</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#18232a;color:#132735;font:15px/1.55 system-ui}main{height:100dvh;overflow:hidden;position:relative;display:grid;place-items:center}img{width:100%;height:100%;position:absolute;object-fit:contain;cursor:grab;touch-action:none;user-select:none}nav,aside,footer{position:absolute;z-index:1;background:#fffffff5;padding:6px;border-radius:16px;box-shadow:0 6px 26px #07162526}nav{top:22px;display:flex}button{font:inherit;cursor:pointer;border:0;border-radius:11px;color:inherit;background:none;padding:10px 18px}button[aria-pressed=true]{background:#114f50;color:white}aside{top:22px;left:22px;padding:18px;width:270px;max-height:65vh;overflow:auto}small{color:#327677;letter-spacing:1.5px}h2{margin:6px 0 12px}li{list-style:none;border-top:1px solid #dce4e4;padding:9px 0}b{display:block;font-size:13px;font-weight:500}summary{cursor:pointer}details{font-size:13px;max-height:35vh;overflow:auto}footer{right:22px;bottom:22px}footer button{font-weight:600;font-size:18px}#note{position:absolute;bottom:22px;left:22px;background:#0d1e28cc;color:white;padding:7px 14px;border-radius:12px;font-size:13px}@media(max-width:900px){aside{top:82px;width:auto;max-width:85%;padding:10px}h2{font-size:16px;margin:0}#note{bottom:91px}aside li{display:block}}
+</style><main>
+<img id="picture" draggable="false" src="data:image/png;base64,@STUDIO" alt="Blender 工位">
+<template id="native">data:image/png;base64,@NATIVE</template>
+<nav><button aria-pressed="true" onclick="mode(0)">Blender</button><button aria-pressed="false" onclick="mode(1)">MuJoCo</button></nav>
+<aside><small>MANUFACTORY · @STATE</small><h2>装配工位</h2><details><summary>设施尺寸</summary><ul>@ROWS</ul></details><details><summary>建模依据和限制</summary>@INFO<br>版本 @REV</details></aside>
+<div id="note">Blender 静态预览 · Manufactory Sim · 仿真</div>
+<footer><button onclick="zoom(.8)" aria-label="缩小">−</button><button onclick="reset()">复位</button><button onclick="zoom(1.25)" aria-label="放大">＋</button></footer>
+</main><script>
+const im=document.getElementById('picture'),sources=[im.src,document.getElementById('native').content.textContent];let scale=1,x=0,y=0;
+function draw(){im.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'}
+function reset(){scale=1;x=y=0;draw()}
+function mode(i){im.src=sources[i];im.alt=i?'MuJoCo':'Blender';document.getElementById('note').textContent=(i?'MuJoCo 原生':'Blender')+' · Manufactory Sim · 静态预览';document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',i===j));draw()}
+function zoom(step){scale=Math.min(5,Math.max(.6,scale*step));draw()}
+im.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)}
+im.onpointerdown=e=>im.setPointerCapture(e.pointerId)
+im.onpointermove=e=>{if(im.hasPointerCapture(e.pointerId)){x+=e.movementX;y+=e.movementY;draw()}}
+</script></html>

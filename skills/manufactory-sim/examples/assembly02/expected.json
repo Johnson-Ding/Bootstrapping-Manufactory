@@ -1,0 +1,118 @@
+{
+  "run": "assembly02",
+  "revision": "inspection-v1",
+  "window_s": 2,
+  "reference": "J7",
+  "input": "archived summary",
+  "receipts": 2,
+  "interface_failures": {
+    "adapter_board relative to mount_plate": [],
+    "base_box relative to mount_plate": [
+      "max_deg"
+    ],
+    "spread_servo_case relative to base_box": [
+      "max_mm",
+      "max_deg",
+      "receipt"
+    ]
+  },
+  "interfaces_passed": 1,
+  "neutral_fit_count": 0,
+  "required_relative_parts": 23,
+  "neutral_fit_failures": {
+    "mount_plate": [
+      "max_mm",
+      "max_deg"
+    ],
+    "adapter_board": [
+      "max_mm",
+      "max_deg"
+    ],
+    "base_box": [
+      "max_mm",
+      "max_deg"
+    ],
+    "camera_mount_decoupler": [
+      "max_mm",
+      "max_deg"
+    ],
+    "spread_servo_case": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_gear": [
+      "max_mm",
+      "max_deg"
+    ],
+    "idler_pin": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_gear": [
+      "max_mm",
+      "max_deg"
+    ],
+    "plate": [
+      "max_mm",
+      "max_deg"
+    ],
+    "thumb_mount": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_bearing": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_bearing": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_turret": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_turret": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_servo_case": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_servo_case": [
+      "max_mm",
+      "max_deg"
+    ],
+    "thumb_servo_case": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_finger_link": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_finger_link": [
+      "max_mm",
+      "max_deg"
+    ],
+    "thumb_finger_link": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f1_fin": [
+      "max_mm",
+      "max_deg"
+    ],
+    "f2_fin": [
+      "max_mm",
+      "max_deg"
+    ],
+    "thumb_fin": [
+      "max_mm",
+      "max_deg"
+    ]
+  },
+  "geometry": "incomplete",
+  "functional_acceptance": "unverified"
+}

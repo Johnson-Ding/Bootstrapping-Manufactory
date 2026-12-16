@@ -1,0 +1,164 @@
+{
+  "title": "Indexing station · 直线定位工位",
+  "units": "mm",
+  "known": [
+    "Synthetic drawing specifies 1200 x 700 mm top and 760 mm working height."
+  ],
+  "estimates": [
+    "Guard, inspection head and supports are estimates."
+  ],
+  "questions": [
+    "Confirm actual travel, tooling clearance and payload."
+  ],
+  "mount": [
+    0,
+    0,
+    760
+  ],
+  "fixtures": [
+    {
+      "name": "bench",
+      "center": [
+        0,
+        0,
+        730
+      ],
+      "size": [
+        1200,
+        700,
+        60
+      ],
+      "refs": [
+        "brief"
+      ]
+    },
+    {
+      "name": "rear_guard",
+      "center": [
+        0,
+        300,
+        932
+      ],
+      "size": [
+        1100,
+        30,
+        344
+      ],
+      "refs": [
+        "estimate"
+      ]
+    },
+    {
+      "name": "inspection_head",
+      "center": [
+        225,
+        145,
+        1020
+      ],
+      "size": [
+        116,
+        280,
+        88
+      ],
+      "refs": [
+        "estimate"
+      ]
+    },
+    {
+      "name": "infeed",
+      "center": [
+        -435,
+        -88,
+        804
+      ],
+      "size": [
+        205,
+        305,
+        88
+      ],
+      "refs": [
+        "brief"
+      ]
+    },
+    {
+      "name": "outfeed",
+      "center": [
+        420,
+        -88,
+        804
+      ],
+      "size": [
+        180,
+        305,
+        88
+      ],
+      "refs": [
+        "brief"
+      ]
+    },
+    {
+      "name": "support_0",
+      "center": [
+        -535,
+        -280,
+        350
+      ],
+      "size": [
+        64,
+        64,
+        700
+      ],
+      "refs": [
+        "estimate"
+      ]
+    },
+    {
+      "name": "support_1",
+      "center": [
+        -535,
+        280,
+        350
+      ],
+      "size": [
+        64,
+        64,
+        700
+      ],
+      "refs": [
+        "estimate"
+      ]
+    },
+    {
+      "name": "support_2",
+      "center": [
+        535,
+        -280,
+        350
+      ],
+      "size": [
+        64,
+        64,
+        700
+      ],
+      "refs": [
+        "estimate"
+      ]
+    },
+    {
+      "name": "support_3",
+      "center": [
+        535,
+        280,
+        350
+      ],
+      "size": [
+        64,
+        64,
+        700
+      ],
+      "refs": [
+        "estimate"
+      ]
+    }
+  ]
+}

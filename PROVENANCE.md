@@ -1,0 +1,21 @@
+# Provenance and release status / 来源与发布状态
+
+Local candidate for Johnson-Ding/Manufactory. The owner has yet to select terms for code, documentation, data and images. No license is granted here. Third-party robot and CAD rights remain with their owners.
+
+本地候选版。代码、文档、数据和图像的许可待所有者确认，此处未授予许可。第三方机器人及 CAD 权利归原权利人。
+
+## Product and examples / 产品和示例
+
+- Manufactory Skills and the MCP server come from the project's workcell authoring tools. The fixed-fixture and equipment demos use primitive geometry. [Robot generator](robot/build.py) · [Skill](skills/manufactory-sim/SKILL.md). 工位工具、技能和 MCP 服务来自项目代码。固定设施及选配设备示例使用基础几何。
+- The [homepage](homepage/index.html) adapts the supplied bilingual design. Its opening illustrations and the README cover use independently modeled generic equipment, rendered in Blender Cycles. The layout and door angle refer to a simulated door test. The two-reel printer, articulated arms, parallel jaws, ribbed part, tools and backdrop were built from primitives and curves with procedural materials. These images illustrate spatial relationships only. 主页改编自所提供的双语设计。首图与 README 配图参考门操作仿真的空间关系和门角度。双料盘打印机、双臂、平行夹爪、带筋工件、工具和背景由基础几何与曲线独立构建，使用程序材质，仅供示意。
+- The technical section shows Blender and MuJoCo views of the same optional equipment demo. Rebuild it with `uv run --frozen python demo.py --equipment`. The two pin diagrams are original schematics. The page uses system fonts. 技术段落的双视图来自同一版选配示例。横销故障图为自绘示意图，页面使用系统字体。
+
+## Research summaries / 研究汇总
+
+[自举manufactory](examples/assembly02/README.md) (Manufactory-Sim) uses recorded maxima and receipt flags from supervised run `assembly02`. The operator and the post-run audit had different access to simulation state. The run was incomplete. The [BH-03i experiment in the same case](examples/equipment/README.md) covers five supervised episodes. Revision and run aliases identify the included records. Private source identifiers and the mapping are retained separately. Run `python3 assembly02.py` to verify the included measurement digest and compare the recomputed report with [expected.json](examples/assembly02/expected.json).
+
+自举manufactory（Manufactory-Sim）按监督实验 assembly02 的误差最大值和回执复核未完成的装配。操作端和事后验收端的真值权限不同。同一案例另列五轮 BH-03i 选配设备监督结果。摘录采用本地版本与回合代号，原始索引及映射另存。离线命令校验随附输入并复算报告，无法复演完整实验。
+
+No third-party meshes, research controllers, raw trajectories, training data, weights, recordings or fonts are bundled. Python packages are resolved from PyPI via [uv.lock](uv.lock). Blender, FFmpeg and uv are separate tools. Each dependency has its own terms. Check rights before sharing any imported CAD, footage or generated review.
+
+未随附第三方网格、研究控制器、原始轨迹、训练数据、权重、录像或字体。Python 依赖从 PyPI 安装，Blender、FFmpeg 和 uv 另行提供，各自适用其条款。分享导入素材或生成的审核页前，请核实使用权限。
