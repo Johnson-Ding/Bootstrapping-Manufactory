@@ -153,7 +153,7 @@ def verify(p, receipt):
                 raise ValueError("invalid seal: " + name)
     proto = json.loads((p / "freeze.json").read_text())
     if (
-        proto.get("version") not in ("3.0", "3.1")
+        proto.get("version") not in ("3.0", "3.1", "3.2")
         or proto.get("revision") != "N1-Maker"
     ):
         raise ValueError("requires N1-Maker v3")

@@ -140,7 +140,7 @@ uv run --frozen python -m unittest discover -s tests -v
 uv run --frozen python smoke.py
 ```
 
-[N1 v3.1 · 跨视角搜索、控制、Lite 权重和独立判分](research/n1/README.md)
+[N1 v3.2 · 跨视角搜索、控制、Lite 权重和独立判分](research/n1/README.md)
 
 ## 04 · 为通用抓取设计灵巧手
 

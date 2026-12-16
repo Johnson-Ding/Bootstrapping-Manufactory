@@ -3,7 +3,8 @@
 import numpy as np
 from .servo import Goal, logrot, norm
 
-from .handle import Search
+from .handle import BASIS, Search
+from .retention import Retention, opposition
 from .runtime import Move, Request
 
 SHOES = ("f1", "f2", "thumb")
@@ -61,13 +62,11 @@ def near(a, b, tol):
     return a is not None and b is not None and norm(a - b) <= tol
 
 
-def opposition(s):
-    return min(max(s.load[:2]), s.load[2]) > 0.12
-
-
 class Brain:
     def __init__(self, seed=0):
         self.search = Search()
+        self.guard = None
+        self.reviewing = None
         self.bias = np.random.default_rng(seed).uniform([-2, -0.6, -1], [2, 0.6, 1])
         self.evidence = {}
         self.stage = "scrape"
@@ -128,6 +127,8 @@ class Brain:
                 if norm(x - s.xyz) < 0.1
                 else [0, -0.785 if item(self.stage) == "scraper" else 0, 0]
             )
+            if item(self.stage) == "scraper" and phase in ("align", "approach", "retreat"):
+                rot = logrot(self.search.axes.T)
         a = {"power": [0.0]}
         a.update(aux or {})
         timeout = min(
@@ -191,6 +192,17 @@ class Brain:
                     np.array([490.0, -120.0, 1000.0]) - s.xyz, [-80, -65, -30], [65, 85, 35]
                 )
                 rot = [0, (-0.785 if i % 2 else -0.48), 0]
+        if key == "scraper" and not self.held and self.search.hint is not None:
+            hint = self.search.hint
+            bearing = np.clip(np.arctan2(hint[1], max(1, hint[0])), -0.60, 0.60)
+            head = (
+                float(np.clip(bearing + (0.0, 0.16, -0.12, 0.24, -0.06, 0.12)[i], -0.68, 0.68)),
+                (0.92, 0.99, 1.04, 0.86, 0.79, 1.14)[i],
+            )
+            aim = hint + [-22 if i % 2 == 0 else 22, 118 if i % 2 == 0 else 86, 110]
+            aim[2] = np.clip(aim[2], 970, 1040)
+            x = s.xyz + np.clip(aim - s.xyz, [-85, -75, -30], [75, 80, 50])
+            rot = [0, -0.48 if i % 2 == 0 else -0.785, 0]
         return self.move(
             obs,
             "scan",
@@ -209,7 +221,8 @@ class Brain:
                 if self.phase in ("align", "approach"):
                     return (
                         self.pick
-                        if o.search.side_at(self.pick) or o.search.confirms(self.pick)
+                        if o.search.side_at(self.pick)
+                        or o.search.confirms(self.pick, self.search.axes)
                         else None
                     )
                 if self.held and o.search.side_at(self.pick):
@@ -249,6 +262,11 @@ class Brain:
             and o.search is not None
         ):
             self.search.add(o)
+        if self.guard and a.watch == "scraper":
+            signal = self.guard.sample(o)
+            if a.phase == "review":
+                return None
+            return signal
         if a.watch:
             if self.loaded and not opposition(o.hands["right"]):
                 return "lost_pressure"
@@ -261,7 +279,9 @@ class Brain:
         return None
 
     def recover(self, o, why):
-        self.search = Search()
+        hint = self.guard.hint if self.guard else self.pick
+        self.search = Search(hint if item(self.stage) == "scraper" else None)
+        self.guard = self.reviewing = None
         self.recovery = why
         self.held = self.loaded = False
         self.anchor = None
@@ -338,6 +358,7 @@ class Brain:
         self.lookup = None
         if self.held and release:
             self.held = self.loaded = False
+            self.guard = self.reviewing = None
             return self.move(o, "put_down", grip=OPEN, dwell=120, watch="")
         self.phase = "select"
         return self.plan(o)
@@ -347,17 +368,35 @@ class Brain:
         name = item(self.stage)
         p = self.source(o)
         if self.phase == "close":
+            if name == "scraper":
+                self.guard = Retention(o, self.pick, self.search.axes)
+                self.anchor = s.xyz.copy()
+                self.held = True
+                self.loaded = opposition(s)
+                if self.guard.sample(o):
+                    return self.review(o)
+                return self.extract(o)
             self.loaded = opposition(s)
             if not self.attached(o, name):
                 return self.recover(o, "empty")
             self.anchor = s.xyz.copy()
             self.held = True
             return self.move(o, "lift", s.xyz + [0, 0, 55], speed=65)
+        if self.phase == "unhook":
+            return self.move(
+                o, "lift", self.clearance + [0, 0, 49], speed=32, rot=logrot(self.guard.lift_rot)
+            )
         if self.phase == "lift":
+            if self.guard and s.xyz[2] - self.anchor[2] < 35:
+                return self.review(o)
             if s.xyz[2] - self.anchor[2] < 35:
                 return self.recover(o, "no_lift")
             return self.move(o, "steady", dwell=500)
         if self.phase == "steady":
+            if self.guard:
+                if not self.guard.clear(o.ms):
+                    return self.review(o)
+                self.guard.verified = True
             if o.ms - self.start_ms < 500 or not self.attached(o, name):
                 return self.recover(o, "slip")
             return self.use(o)
@@ -381,7 +420,8 @@ class Brain:
         self.loaded = False
         self.anchor = None
         self.pick = p.copy()
-        self.target = p + ([8, 0, -8] if name == "scraper" else [0, 0, -3]) + self.bias
+        offset = self.search.axes.T @ BASIS @ [8, 0, -8] if name == "scraper" else [0, 0, -3]
+        self.target = p + offset + self.bias
         return self.move(o, "align", self.target + APPROACHES[self.route])
 
     def destination(self, o):
@@ -600,14 +640,91 @@ class Brain:
             return self.use(o)
         return self.grasp(o)
 
+    def extract(self, o):
+        # The return lip hangs below the blade. Increase forward clearance
+        # first and tip the blade up before committing to a vertical lift.
+        forward = self.guard.forward
+        self.clearance = self.anchor + forward * (15 + 3 * self.route) + [0, 0, 6]
+        return self.move(
+            o, "unhook", self.clearance, speed=24, rot=logrot(self.guard.lift_rot), dwell=120
+        )
+
+    def review(self, o, interrupted=False):
+        if self.reviewing is None:
+            self.reviewing = self.last_move
+            self.looks = 0
+            self.interrupted = interrupted
+        g = self.guard
+        if self.phase == "review":
+            if g.signal in ("lost_visual", "lost_pressure") and g.count >= 2:
+                return self.recover(o, g.signal)
+            if g.base is None and self.reviewing.phase == "close":
+                g.base = g.edge(o)
+            if g.good >= 2 and not self.interrupted:
+                previous = self.reviewing
+                self.reviewing = None
+                if previous.phase == "close":
+                    return self.extract(o)
+                if previous.phase != "steady" or g.clear(o.ms):
+                    goal = previous.goal
+                    return self.move(
+                        o,
+                        previous.phase,
+                        goal.xyz,
+                        speed=min(45, goal.speed),
+                        rot=goal.rot,
+                        aux=goal.aux,
+                        dwell=previous.dwell,
+                    )
+                self.reviewing = previous
+            if self.interrupted or (g.signal == "sliding" and g.count >= 2) or self.looks >= 3:
+                # Do not drag a potentially detached tool across the bench.
+                # Lower locally, then release and reacquire from a fresh view.
+                s = o.hands["right"]
+                dz = np.clip(s.xyz[2] - self.anchor[2], 0, 65)
+                self.recovery = g.signal or "clearance_unconfirmed"
+                return self.move(
+                    o, "reseat", s.xyz - [0, 0, dz], speed=22, rot=logrot(s.R), watch="", dwell=240
+                )
+        head = ((-0.34, 0.91), (-0.50, 0.98), (-0.28, 1.02))[self.looks]
+        self.looks += 1
+        self.recovery = g.signal or "verify_clearance"
+        return self.move(o, "review", aux={"head": list(head)}, dwell=460)
+
     def decide(self, o, last):
         self.last_ms = o.ms
         self.recovery = None
+        if self.guard is not None:
+            if self.phase == "reseat":
+                if last != "achieved":
+                    self.reason = "cannot lower tool for controlled release"
+                    return Request("blocked", self.reason, (self.phase, last))
+                return self.recover(o, "controlled_regrasp")
+            if self.last_move.watch == "scraper":
+                symptom = self.guard.sample(o)
+                if not self.guard.verified and last in ("timeout", "replan"):
+                    return self.review(o, interrupted=True)
+                if (
+                    self.phase == "review"
+                    or symptom
+                    or last
+                    in (
+                        "pressure_gap",
+                        "sliding",
+                        "obscured",
+                        "edge_hidden",
+                        "lost_visual",
+                        "lost_pressure",
+                    )
+                ):
+                    return self.review(o)
         if last is not None and last != "achieved":
             return self.failed(o, last)
         if self.last_move and self.last_move.watch and not self.attached(o, self.last_move.watch):
             if self.stage == "load":
                 self.evidence.pop("present", None)
+            if self.guard is not None:
+                return self.review(o)
             return self.recover(o, "detached")
         if self.phase == "reopen":
             s = o.hands["right"]
@@ -620,7 +737,7 @@ class Brain:
                     self.seated[int(self.stage[-1])] = pos.copy()
                 return self.mark(o, {"position": pos, "destination": dest})
             return self.recover(o, "placement_unconfirmed")
-        if self.phase in ("align", "approach", "close", "lift", "steady"):
+        if self.phase in ("align", "approach", "close", "unhook", "lift", "steady"):
             return self.grasp(o)
         if self.held and self.stage != "load":
             return self.use(o)

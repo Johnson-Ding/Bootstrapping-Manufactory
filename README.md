@@ -140,7 +140,7 @@ uv run --frozen python -m unittest discover -s tests -v
 uv run --frozen python smoke.py
 ```
 
-[N1 v3.1 · cross-view search, control, Lite weights and offline evaluation](research/n1/README.md)
+[N1 v3.2 · cross-view search, control, Lite weights and offline evaluation](research/n1/README.md)
 
 ## 04 · Designing a hand for general grasping
 

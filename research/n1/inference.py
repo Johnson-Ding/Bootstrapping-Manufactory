@@ -83,7 +83,7 @@ def trim(f, prev, load, v):
     cmd = np.where(
         load > 0.10,
         np.minimum(0.19, prev + delta),
-        np.minimum(f + residual, prev + 0.006),
+        np.clip(f + residual, prev, prev + 0.006),
     )
     return np.clip(cmd, -0.25, 0.32)
 

@@ -1,4 +1,4 @@
-# N1 v3.1 · perception, control and evaluation / 感知、控制与验收
+# N1 v3.2 · perception, control and evaluation / 感知、控制与验收
 
 [N1-Public-01 · standalone primitive inspection cell / 自建基础几何独立工位](../n1_public/README.md) · Separate from N1-Maker / 与原版分开验收。
 
