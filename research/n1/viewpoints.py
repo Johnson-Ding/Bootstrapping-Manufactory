@@ -1,6 +1,7 @@
 """Camera geometry and completed views. Angles are radians, positions are mm."""
 
 import numpy as np
+from .servo import logrot
 
 # Head yaw about +Z, then pitch down about the local +Y axis, both 1:1.
 # Keep angular margins inside the robot's actual joint and actuator ranges.
@@ -48,7 +49,29 @@ class Views:
     def __init__(self):
         self.seen = []
         self.cursor = 0
+        self.failed_wrist = []
+        self.origin = None
+        self.withdrawn = False
         self.pending = None
+
+    def alternate(self, s, held):
+        # Move toward the right shoulder, keeping wrist orientation. After
+        # clearance, keep the achieved wrist still and change only the head.
+        # A held object must never be dragged sideways to obtain a view.
+        still = (0, 0, 0)
+        offsets = [still] if held else [(-20, -45, 0), still, (-35, 0, 5)]
+        if self.withdrawn:
+            offsets = [still] + [v for v in offsets if v != still]
+        if self.origin is None:
+            self.origin = s.xyz.copy(), logrot(s.R)
+        for delta in offsets:
+            origin, rot = (s.xyz, logrot(s.R)) if delta == still else self.origin
+            x = origin + delta
+            if not any(
+                np.allclose([*x, *rot], old, rtol=0, atol=1e-5) for old in self.failed_wrist
+            ):
+                return x, rot
+        return None
 
     def select(self, o, options):
         current = o.search.head if o.search else None

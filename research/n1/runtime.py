@@ -6,6 +6,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 from .servo import Goal, System0, norm
+from .transfer import CARRY
 
 clock = time.monotonic
 
@@ -33,13 +34,21 @@ class Session:
         self.seq = 0
         self.move = self.last = self.end = None
         self.times = Counter()
+        self.rejected = set()
         self.started = clock()
+
+    @staticmethod
+    def wrist_key(g):
+        # Head commands do not change the arm IK at this observation.
+        return (g.side, *np.round([*g.xyz, *g.rot], 6))
 
     def log(self, event, **data):
         self.rec.note(self.io.steps, event, **data)
 
     def finish(self, reason):
         self.log("return", seq=self.seq, reason=reason, elapsed=self.io.steps - self.start)
+        if reason == "replan":
+            self.rejected.add(self.wrist_key(self.move.goal))
         self.move = None
         self.last = reason
 
@@ -61,6 +70,9 @@ class Session:
             if raw == "submit":
                 self.request(Request(raw), "external")
             elif raw in ("stop", "cancel", "CANCEL", "SIGINT", "SIGTERM"):
+                self.log(
+                    "cancel", source=getattr(self.commands, "source", None) or "external", value=raw
+                )
                 self.stop("user_stop", raw)
                 return
             else:
@@ -127,6 +139,7 @@ class Session:
         s = self.io.read(g.side)
         self.servo = System0(g, s)
         self.io.balanced = self.brain.stage in ("scrape", "remove") and min(g.grip) > 0
+        self.io.transport = action.phase in CARRY and self.io.balanced
         self.zero = s.xyz.copy()
         self.line = np.asarray(g.xyz) - self.zero
         self.aux = self.io.validate_aux(g.aux)
@@ -153,6 +166,9 @@ class Session:
         io, action = self.io, self.move
         g = action.goal
         k = io.steps - self.start
+        if k == 0 and self.wrist_key(g) in self.rejected:
+            self.log("reject", reason="repeated_failed_wrist", phase=action.phase, goal=asdict(g))
+            return self.stop("cannot_continue", "repeated failed wrist target at unchanged state")
         # Inspect finished frames once, with their own synchronized wrist sample.
         obs = io.latest
         if obs is not None and obs.ms > self.checked:
@@ -190,6 +206,13 @@ class Session:
             return self.finish("achieved")
         if k >= g.timeout:
             return self.finish("timeout")
+        if (
+            k == 0
+            and action.phase in ("scan", "free_wrist", "clear_neck", "disengage")
+            and hasattr(io, "reachable")
+        ):
+            if not io.reachable(g.side, g.xyz, self.servo.goal_R):
+                return self.finish("replan")
         if k % 10 == 0:
             before = clock()
             v = io.residual()
@@ -202,6 +225,7 @@ class Session:
                 return self.finish("replan")
         before = clock()
         io.advance()
+        self.rejected.clear()
         self.times["physics_record_s"] += clock() - before
         if io.steps % 200 == 0:
             err = norm(g.xyz - io.read(g.side).xyz)
@@ -220,6 +244,7 @@ class Session:
             while self.end is None:
                 self.tick()
         except KeyboardInterrupt:
+            self.log("cancel", source="signal", value="SIGINT")
             self.stop("user_stop", "SIGINT")
         except Exception as exc:
             self.stop("infrastructure", repr(exc))

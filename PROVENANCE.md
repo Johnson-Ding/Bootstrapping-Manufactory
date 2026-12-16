@@ -27,4 +27,4 @@ No third-party meshes, raw trajectories, training data, third-party weights, rec
 
 [公开接触台与 N1 指端附件](research/hand/README.md)采用自有尺寸及基础几何，未引入外部模型。台架结果与监督装配案例分开核算。
 
-[N1 v3.2.2 sources, Lite weights and station inventory / 源码、权重与工位清单](research/n1/README.md)
+[N1 v3.2.3 sources, Lite weights and station inventory / 源码、权重与工位清单](research/n1/README.md)

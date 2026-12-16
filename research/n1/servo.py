@@ -126,3 +126,25 @@ class System0:
         self.f += np.clip(raw - self.f, -0.006, 0.006)
         self.f = np.clip(self.f, -0.25, 0.32)
         return self.p.copy(), self.R.copy(), self.f.copy()
+
+
+class TransferAdapter:
+    """Mixin for simulated plants exposing inverse, rec and steps."""
+
+    def reachable(self, side, xyz, rot):
+        q, error = self.inverse(side, xyz, rot)
+        ok = bool(np.isfinite(q).all() and np.isfinite(error) and error <= 0.00045)
+        self.rec.note(
+            self.steps, "ik", ok=ok, error_mm=float(error * 1000) if np.isfinite(error) else None
+        )
+        return ok
+
+    def limit_transfer(self, cmd, prev, closing):
+        """Call every tick after finger trim, before final actuator limits."""
+        if not getattr(self, "transport", False):
+            self.transfer_origin = None
+        elif closing:
+            if getattr(self, "transfer_origin", None) is None:
+                self.transfer_origin = prev.copy()
+            return np.clip(cmd, self.transfer_origin - 0.008, self.transfer_origin + 0.008)
+        return cmd

@@ -4,7 +4,7 @@ import os, select, signal, sys
 class Commands:
     def __init__(self, folder):
         self.cancel = folder / "CANCEL"
-        self.signal = None
+        self.signal = self.source = None
         self.buffer = b""
         try:
             self.fd = sys.stdin.fileno()
@@ -16,10 +16,13 @@ class Commands:
 
     def __call__(self):
         if self.signal:
+            self.source = "signal"
             yield self.signal
         if self.cancel.exists():
+            self.source = "cancel_file"
             yield "CANCEL"
         if self.fd is not None and select.select([self.fd], [], [], 0)[0]:
+            self.source = "stdin"
             block = os.read(self.fd, 4096)
             self.buffer += block
             if not block:

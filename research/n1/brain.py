@@ -6,6 +6,7 @@ from .servo import Goal, logrot, norm
 from .handle import BASIS, Search
 from .retention import Retention, opposition
 from .runtime import Move, Request
+from .transfer import CARRY, Transfer, paired
 from .viewpoints import REVIEW, VIEWS, VISIBLE, Views, recovery_views
 
 SHOES = ("f1", "f2", "thumb")
@@ -65,6 +66,8 @@ def near(a, b, tol):
 class Brain:
     def __init__(self, seed=0):
         self.search = Search()
+        self.transfer = None
+        self.released_at = None
         self.guard = None
         self.reviewing = None
         self.bias = np.random.default_rng(seed).uniform([-2, -0.6, -1], [2, 0.6, 1])
@@ -152,7 +155,7 @@ class Brain:
             [grip] * 3,
             timeout,
             speed=speed,
-            angular=0.18 if self.guard and phase in ("unhook", "lift") else 1.1,
+            angular=0.18 if self.guard and phase in ("unhook", "lift", *CARRY) else 1.1,
             tolerance=2.5,
             aux=a,
         )
@@ -184,6 +187,21 @@ class Brain:
             else VIEWS
         )
         i, head = self.views.select(obs, options)
+        if self.views.failed_wrist:
+            alternate = self.views.alternate(s, self.held)
+            if alternate is None:
+                self.views.pending = None
+                self.reason = f"{key}: no feasible scan wrist route at current observation"
+                return Request("blocked", self.reason, tuple(self.views.failed_wrist))
+            x, rot = alternate
+            if (
+                not self.held
+                and (max(s.load) > 0.10 or max(abs(s.flex - OPEN)) > 0.018)
+                and norm(x - s.xyz) > 1
+            ):
+                self.views.pending = None
+                return self.move(obs, "free_wrist", x, rot=rot, speed=65, dwell=180)
+            return self.move(obs, "scan", x, speed=65, aux={"head": list(head)}, dwell=180, rot=rot)
         # Clear the right wrist from the camera cone, retain a held part.
         x = s.xyz.copy()
         if not self.held:
@@ -288,6 +306,7 @@ class Brain:
     def recover(self, o, why):
         hint = self.guard.hint if self.guard else self.pick
         self.search = Search(hint if item(self.stage) == "scraper" else None)
+        self.transfer = None
         self.guard = self.reviewing = None
         self.recovery = why
         self.held = self.loaded = False
@@ -312,9 +331,13 @@ class Brain:
                 self.phase = "reobserve"
                 return self.plan(o)
             return self.scan(o, self.lookup[1])
+        if self.phase in ("disengage", "clear_neck") and self.released_at is not None:
+            return self.clear_neck(o, failed=True)
         if self.phase == "disengage":
             self.reason = "cannot clear handle before lateral motion"
             return Request("blocked", self.reason, (self.phase, last))
+        if self.phase == "reopen" and item(self.stage) == "scraper" and o.search is not None:
+            return self.withdraw(o)
         if self.phase in ("reopen", "retreat"):
             return self.scan(o, "recovery clearance")
         # Infeasibility is scoped to an unchanged scene and a distinct approach,
@@ -339,6 +362,55 @@ class Brain:
                 speed=60,
             )
         return self.recover(o, last)
+
+    def withdraw(self, o):
+        s = o.hands["right"]
+        self.released_at = s.xyz.copy()
+        self.release_area = o.palms["right"].get("scraper", 0)
+        self.widened = False
+        self.release_routes = iter(
+            ([-62, 0, 0], [-70, 0, 22], [-32, 0, 75], [-95, 0, 65], [-110, 0, 92])
+        )
+        return self.clear_neck(o)
+
+    def clear_neck(self, o, failed=False):
+        # A finger housing can snag the shaft even with zero pad readings.
+        # Move back along the shaft, never sideways, until a separate
+        # observation verifies opening AND visual separation.
+        s = o.hands["right"]
+        area = o.palms["right"].get("scraper", 0)
+        free = max(s.load) < 0.10 and max(abs(s.flex - (-0.24 if self.widened else OPEN))) < 0.018
+        delta = s.xyz - self.released_at
+        if (
+            not failed
+            and free
+            and norm(delta) > 55
+            and (area < 90 or area < 0.60 * self.release_area)
+        ):
+            self.released_at = None
+            self.phase = "reobserve"
+            return self.plan(o)
+        if not failed and not self.widened and max(s.load) > 0.12 and not opposition(s):
+            self.widened = True
+            return self.move(
+                o, "clear_neck", s.xyz, grip=-0.24, rot=logrot(s.R), speed=45, dwell=120
+            )
+        for d in self.release_routes:
+            x = self.released_at + d
+            if x[0] > s.xyz[0] + 2 or x[2] < s.xyz[2] - 2:
+                continue
+            phase = "disengage" if norm(delta) < 1 else "clear_neck"
+            return self.move(
+                o,
+                phase,
+                x,
+                grip=-0.24 if self.widened else OPEN,
+                rot=logrot(s.R),
+                speed=45,
+                dwell=120,
+            )
+        self.reason = "no feasible withdrawal with confirmed open fingers and handle clearance"
+        return Request("blocked", self.reason, (tuple(delta), tuple(s.flex), area))
 
     def choose(self, o):
         ready = [
@@ -377,6 +449,13 @@ class Brain:
         name = item(self.stage)
         p = self.source(o)
         if self.phase == "close":
+            if (
+                name == "scraper"
+                and self.search.hint is not None
+                and o.search is not None
+                and not paired(s)
+            ):
+                return self.recover(o, "unopposed_regrasp")
             if name == "scraper":
                 self.guard = Retention(o, self.pick, self.search.axes)
                 self.anchor = s.xyz.copy()
@@ -476,6 +555,23 @@ class Brain:
         k = self.stage
         p = o.points
         if k in ("scrape", "remove"):
+            if self.guard and o.search is not None and self.phase in ("steady", *CARRY[:-1]):
+                if self.phase == "steady":
+                    if "bed" not in p or "link" not in p or self.guard.rise is None:
+                        return self.review(o, interrupted=True)
+                    self.transfer = Transfer(o, self.guard)
+                route = self.transfer.next(o, self.phase)
+                if route is None:
+                    return self.review(o, interrupted=True)
+                phase, x, rot = route
+                return self.move(
+                    o,
+                    phase,
+                    x,
+                    rot=rot,
+                    speed=150,
+                    aux={"head": [0, 0.87]} if phase == "cross_frame" else None,
+                )
             link = p.get("link")
             if link is None:
                 return self.scan(o, "link")
@@ -489,12 +585,26 @@ class Brain:
                     return self.failed(o, "no_transfer")
             if self.phase == "insert":
                 self.before = link.copy()
-                return self.move(o, "draw", o.hands["right"].xyz + [-85, 0, 4], speed=48)
+                return self.move(
+                    o,
+                    "draw",
+                    o.hands["right"].xyz + [-85, 0, 4],
+                    speed=48,
+                    rot=self.transfer.insert_rot if self.transfer else None,
+                )
             # Blade is forward and below the grip. Move below the link then draw outward.
             aim = link + [-260, 0, 35]
             if self.phase != "preinsert":
                 return self.move(o, "preinsert", aim + [-60, 0, 30], aux={"head": [0, 0.87]})
-            return self.move(o, "insert", aim, speed=52)
+            return self.move(
+                o,
+                "insert",
+                aim,
+                speed=52,
+                rot=self.transfer.insert_rot
+                if self.transfer and self.transfer.insert_rot is not None
+                else None,
+            )
         dest = self.destination(o)
         if dest is None:
             return self.scan(o, "destination")
@@ -715,7 +825,18 @@ class Brain:
 
     def decide(self, o, last):
         self.last_ms = o.ms
+        if self.phase == "free_wrist":
+            s = o.hands["right"]
+            if last != "achieved" or max(s.load) > 0.10 or max(abs(s.flex - OPEN)) > 0.018:
+                return self.withdraw(o)
+            self.views.withdrawn = True
+            return self.scan(o, self.lookup[1])
         if self.phase == "scan":
+            if last == "replan" and self.last_move:
+                g = self.last_move.goal
+                self.views.failed_wrist.append(tuple([*g.xyz, *g.rot]))
+            if last == "achieved" and self.views.failed_wrist:
+                self.views.withdrawn = True
             self.views.finish(o, last)
         elif self.phase == "review":
             self.looks.finish(o, last)
@@ -726,6 +847,8 @@ class Brain:
                     self.reason = "cannot lower tool for controlled release"
                     return Request("blocked", self.reason, (self.phase, last))
                 return self.recover(o, "controlled_regrasp")
+            if self.transfer and last in ("timeout", "replan") and self.phase in CARRY:
+                return self.review(o, interrupted=True)
             if self.last_move.watch == "scraper":
                 symptom = self.guard.sample(o)
                 if not self.guard.verified and last in ("timeout", "replan"):
@@ -752,7 +875,11 @@ class Brain:
             if self.guard is not None:
                 return self.review(o)
             return self.recover(o, "detached")
+        if self.phase in ("disengage", "clear_neck") and self.released_at is not None:
+            return self.clear_neck(o)
         if self.phase == "reopen" and item(self.stage) == "scraper":
+            if o.search is not None:
+                return self.withdraw(o)
             s = o.hands["right"]
             return self.move(
                 o, "disengage", s.xyz + [0, 0, 65], grip=OPEN, rot=logrot(s.R), speed=42
