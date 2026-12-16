@@ -138,6 +138,8 @@ uv run --frozen python -m unittest discover -s tests -v
 uv run --frozen python smoke.py
 ```
 
+[N1 v3.1 · 跨视角搜索、控制、Lite 权重和独立判分](research/n1/README.md)
+
 ## 04 · 为通用抓取设计灵巧手
 
 **夹住了什么？** 手指互相挤压也能产生触觉信号。先确认接触的是目标，再检查对向夹持、离开支撑、持稳、搬运和放置。平桌横销测试中，原控制器的基线组 20 次全部夹空。指壳可能先碰桌，单纯增加摩擦不能补足指腹与桌面的间隙。

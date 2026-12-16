@@ -46,6 +46,6 @@ Apache-2.0 covers project source under the root [license](../../LICENSE). [Locke
 
 项目源码采用根目录 Apache-2.0 许可。运行和训练依赖见锁文件，另选 CadQuery 2.8.0，均单独安装并遵循上游许可。接触台不依赖厂商模型。
 
-The public bench uses a timed controller. N1 v3's site-specific recognition, vision/touch policy, full workcell assets, weights, sensor streams and private examiner are excluded. The public [adapter contract](../../skills/manufactory-sim/references/episodes.md) describes the integration points. Reproducing that full trial requires separately authorized assets and code. No benchmark here validates autonomous hand assembly.
+The bench uses a timed controller. See [N1 v3.1](../n1/README.md) for perception, motion planning, residual weights, offline evaluation and missing scene dependencies. No assembly score follows from the bench.
 
-公开台架使用定时控制。N1 v3 专用识别、视觉触觉策略、完整工位资产、权重、传感记录和内部考官未随包分发。通用[适配接口](../../skills/manufactory-sim/references/episodes.md)可用于接入获授权的实现。这里的对照实验不能验证自主装手。
+台架采用定时控制。[N1 v3.1](../n1/README.md)另提供感知、动作规划、残差权重、独立判分和缺失依赖说明。不能由台架结果推断装配成绩。

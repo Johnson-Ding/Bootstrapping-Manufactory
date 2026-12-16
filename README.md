@@ -138,6 +138,8 @@ uv run --frozen python -m unittest discover -s tests -v
 uv run --frozen python smoke.py
 ```
 
+[N1 v3.1 · cross-view search, control, Lite weights and offline evaluation](research/n1/README.md)
+
 ## 04 · Designing a hand for general grasping
 
 **What did the fingers touch?** Fingers pressing against one another can generate touch signals. Identify the target before scoring grip, lift, hold, transport and placement. In a flat-table pin study, the baseline controller missed all 20 attempts. The housing can hit the table before the pad reaches the pin. More friction alone cannot close that gap.

@@ -26,6 +26,6 @@ uv run --frozen --extra training python -m unittest discover -s tests -v
 |---|---|
 | [自举manufactory](../examples/assembly02/README.md) | Recalculate recorded measurements only. Supervised, incomplete, 0/23. No PathOn V3 design files, derived geometry, renders or sensor tapes. 仅复核监督实验测量值，整机未完成。排除受限设计、衍生几何、画面及轨迹。 |
 | [BH-03i](../examples/equipment/README.md) | One supervised Cell episode, 3/3 modules. Maker 0/4. The 100 Hz traces, control samples and images remain separate pending review of robot and workstation assets. 监督回合与掉销、过载等失败均保留，原始轨迹、动作和图像另审。 |
-| Weights / 权重 | PPO policies can be retrained locally. CompactS0 depends on a pretrained ResNet-18 and historical sensor data. Later adapters depend on prior models, synthetic demonstrations and correction labels. No historical weights, images or raw training sets in this release. PPO 可本地重训。历史权重、预训练骨干、示教与纠正数据另审。 |
+| Weights / 权重 | PPO policies can be retrained locally. CompactS0 depends on a pretrained ResNet-18 and historical sensor data. Later adapters depend on prior models, synthetic demonstrations and correction labels. [N1 Lite](n1/README.md) is independently trained and includes numeric weights. Images and raw training sets are excluded. PPO 可本地重训。独立训练的 N1 Lite 已提供数值权重，其他模型及原始数据未收录。 |
 
 Third-party packages and tools retain their own terms. No operator conversations or approvals are included. 第三方工具及依赖分别适用各自许可，未包含操作者对话与审批。
