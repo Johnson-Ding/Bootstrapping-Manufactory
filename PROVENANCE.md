@@ -19,3 +19,8 @@ Project code, documentation and original examples are available under [Apache-2.
 No third-party meshes, research controllers, raw trajectories, training data, weights, recordings or fonts are bundled. Python packages are resolved from PyPI via [uv.lock](uv.lock). Blender, FFmpeg and uv are separate tools. Each dependency has its own terms. Check rights before sharing any imported CAD, footage or generated review.
 
 未随附第三方网格、研究控制器、原始轨迹、训练数据、权重、录像或字体。Python 依赖从 PyPI 安装，Blender、FFmpeg 和 uv 另行提供，各自适用其条款。分享导入素材或生成的审核页前，请核实使用权限。
+
+## 0.2.0
+[Public contact bench and N1 accessory](research/hand/README.md) · [Synthetic episode fixtures and adapter](skills/manufactory-sim/references/episodes.md). The accessory is generated from project dimensions without external geometry. The two-pad benchmark uses MuJoCo primitives. Its measurements are unrelated to the supervised case.
+
+[公开接触台与 N1 指端附件](research/hand/README.md)采用自有尺寸及基础几何，未引入外部模型。台架结果与监督装配案例分开核算。

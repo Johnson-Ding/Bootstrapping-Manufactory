@@ -4,37 +4,33 @@ From real-world settings to virtual worlds. From simulation to autonomous manufa
 
 [简体中文](README.zh-CN.md) · [Local homepage](homepage/index.html) · [Provenance · Apache-2.0](PROVENANCE.md)
 
-[Website](https://johnson-ding.github.io/manufactory-site/) · [Source ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/Manufactory-v0.1.0.zip) · [Checksums](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/SHA256SUMS) · [Training and reproduction](research/README.md)
+[Website](https://johnson-ding.github.io/manufactory-site/) · [Source ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/archive/refs/heads/main.zip) · [Skills SHA-256](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/blob/main/downloads/SHA256SUMS) · [Training and reproduction](research/README.md)
 
-## What can I use it for?
+**Start with a workcell video.** Scale the bench using measured dimensions. Test reach, grip and where the part lands after release. Without footage, try the sliding table and contact bench below.
 
-Use Manufactory Skills to build a factory simulation you can edit, run and check.
-
-1. **Factory simulation.** Build a workcell from site footage and measurements, add equipment and define tasks, tolerances and acceptance criteria.
-2. **MCP and Skills.** [MCP](server.py) exposes tools. [Skills](skills/manufactory-sim/SKILL.md) use the embodied Harness design to organize execution, independent evaluation and learning.
-3. **Flagship case · [自举manufactory](examples/assembly02/README.md)** (technical ID Manufactory-Sim). Can two BH-03i robot hands build a third? Three prefabricated modules passed in one supervised run. None of four full builds passed.
-
-[Download Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/manufactory-sim.zip) · [Bundled ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
+[Download Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/raw/main/downloads/manufactory-sim.zip) · [Bundled ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
 
 ![Two industrial arms face an open printer across a workbench](homepage/workcell.jpg)
 
 *Illustrative workcell reconstruction rendered offline in Blender Cycles. The generic equipment and printed part were modeled separately from the runnable demo and the supervised case.*
 
-## Download and install
+## 01 · Deploy a factory environment
+
+### Download and install
 
 Save the [skill archive](downloads/manufactory-sim.zip) as manufactory-sim.zip in a new, empty project. The full source package also contains it under downloads. The archive includes scripts, exercises and offline inspection data. The MCP server requires the full project.
 
 Open Claude Code in that project and paste the following into the **chat input**. Copying only transfers text. Send it and review tool requests. Installation is project-local.
 
 ```text
-Inspect manufactory-sim.zip in this folder and install it only under this project’s .claude/skills. Stop if the skill exists. Explain dependencies and wait for approval, then use uv and Python 3.12 to run the skill’s synthetic line demo and show both report paths and the reasons for PASS and FAIL.
+Inspect manufactory-sim.zip in this folder and install it only under this project’s .claude/skills. Stop if the skill exists. Explain dependencies and wait for approval, then use uv and Python 3.12 to run the skill’s synthetic line demo and show the PASS and FAIL results and explain each verdict.
 ```
 
 The project entry is `.claude/skills/manufactory-sim/SKILL.md`. Try `/manufactory-sim` in a new project session after installation. Offline testing confirmed Claude Code discovered the skill. Installation by a live model is unverified. Share only permitted material.
 
 ### Quick start
 
-Use uv, Python 3.12, unzip, an OpenGL backend for MuJoCo and Blender 5 on PATH. The first run downloads dependencies. No assistant, video or robot is needed. In a new folder containing only the ZIP, run this in a POSIX shell. If already installed, set the first variable and use only the last command. Choose a fresh output folder for each repeat.
+Use uv, Python 3.12, unzip, and optionally OpenGL and Blender 5 for rendered reports. The first run downloads dependencies. No assistant, video or robot is needed. In a new folder containing only the ZIP, run this in a POSIX shell. If already installed, set the first variable and use only the last command. Choose a fresh output folder for each repeat.
 
 ```sh
 SKILL=.claude/skills/manufactory-sim
@@ -44,15 +40,9 @@ test ! -e "$SKILL" &&
   uv run --no-project --python 3.12 --with-requirements "$SKILL/scripts/requirements.txt" python "$SKILL/scripts/sim.py" line demo first-station
 ```
 
-Open both printed report.html files. The second move targets 430 mm within ±1 mm over the final 200 ms. Commands of 430 and 420 mm should produce PASS and FAIL respectively. Seeing both means the tutorial ran as expected. A scripted simulation with an ideal encoder cannot establish autonomous performance or hardware acceptance. Use a fresh folder to repeat.
+Read the terminal summary. Append `--report` only to request rendered reports. The second move targets 430 mm within ±1 mm over the final 200 ms. Commands of 430 and 420 mm should produce PASS and FAIL respectively. Seeing both means the tutorial ran as expected. A scripted simulation with an ideal encoder cannot establish autonomous performance or hardware acceptance. Use a fresh folder to repeat.
 
 [Configure the layout, device and task separately](skills/manufactory-sim/references/indexing.md). Review user cases with a person and run only an approved, requested revision.
-
-## Why use it?
-
-- **Independent checks.** The positioning judge replays millisecond samples against frozen criteria and ignores self-reported scores.
-- **Visible failures.** Keep out-of-tolerance samples, reasons and input revisions. Missing evidence stays unscored.
-- **Repeatable experiments.** Reuse the layout with a different tool or task. Compare error curves, initial Blender and MuJoCo views and trace digests across reports.
 
 ### Build a workcell with the full project
 
@@ -70,6 +60,10 @@ uv run --frozen python demo.py --equipment
 ```
 
 Each command creates a new workcell. Open the printed technical review for dimensions, camera views, drift and contact checks. Open the last path for the preview. Without `--native` it switches between a Blender still and MuJoCo at the same pose. The first two examples contain fixtures only. The last adds a simplified BH-03i platform with palm cameras. All workpieces here are fixed. The 0.35 s initial audit cannot establish reachability, detect every fixed-to-fixed overlap or certify a process.
+
+## 02 · Embodied Harness
+
+System 2 takes the latest observation every 200 simulated milliseconds while System 0 keeps moving. A timed-out action triggers replanning. On loss, the adapter reacquires the object in the same scene. There is no default task deadline. After closure the evaluator checks the sealed record against the frozen task.
 
 ### MCP and Skills
 
@@ -124,7 +118,33 @@ uv run --frozen python skills/manufactory-sim/scripts/sim.py decide "$HOME/.manu
 4. Check `world_status` and `task_preflight`. Pick-and-place execution and judging are unavailable. For requested inspection of an approved revision, `deploy_sim` opens a paused local session, `observe_sim` reads available cameras and sensors and `close_sim` releases it. No hardware commands are issued.
 5. Optional `asset_download` and `asset_list` handle authorized direct HTTPS CAD files up to 64 MiB. Inspect rights, format and scale manually. Keep worlds, decisions, downloaded files and review pages private. FACTORY_HOME and FACTORY_CAD override storage directories.
 
-## Explore the case · 自举manufactory
+## 03 · Experiments and reproduction
+
+Run from the checkout in a fresh output location. The first command starts MuJoCo. The second tests the evaluator on synthetic samples.
+
+```sh
+uv run --frozen python research/hand/bench.py outputs/contact
+uv run --frozen python skills/manufactory-sim/scripts/sim.py episode demo outputs/check --variants place drop push violation assembly_error
+```
+
+**Live physics** · The [two-pad bench](research/hand/README.md) moves a cube. The normal run places it. Early release loses it at 977 ms. **Replay** · Inspect sealed samples with a receipt without advancing physics. **Synthetic checks** · One of five should pass. The counterexamples cover pushing, dropping, violation and incorrect assembly order. See [commands and adapter](skills/manufactory-sim/references/episodes.md) for MCP `episode_demo` and `episode_review`.
+
+### Offline inspection and project tests
+
+```sh
+uv run --frozen python assembly02.py
+uv run --frozen python skills/manufactory-sim/scripts/sim.py case
+uv run --frozen python -m unittest discover -s tests -v
+uv run --frozen python smoke.py
+```
+
+## 04 · Designing a hand for general grasping
+
+**What did the fingers touch?** Fingers pressing against one another can generate touch signals. Identify the target before scoring grip, lift, hold, transport and placement. In a flat-table pin study, the baseline controller missed all 20 attempts. The housing can hit the table before the pad reaches the pin. More friction alone cannot close that gap.
+
+**From full wrap to an L pad.** Concentrate contact on the face and tip. A tapered nail reaches low edges. Force and torque at the root help distinguish an edge from a blocked approach. Vision relocates the part while touch can flag pressure loss in transit. Reacquire, grip and stabilize without erasing the earlier drop. [Base hand](research/hand/design.py) · [N1 CAD and reproduction scope](research/hand/README.md)
+
+### Flagship case · 自举manufactory
 
 The name means using machines to build more machines like themselves. [自举manufactory](examples/assembly02/README.md) retains the technical ID Manufactory-Sim and studies print retrieval, assembly and inspection. The two experiments use different geometry and acceptance rules. Their scores stay separate.
 
@@ -137,12 +157,3 @@ With Python 3.12 alone, run `python3 assembly02.py` from the full project root. 
 ### Optional BH-03i equipment experiment
 
 [Five supervised records](examples/equipment/README.md) document the attempt to assemble a third hand using two others. Cell passed equivalent fastening and retention for 3/3 prefabricated modules in one episode. Maker required part retrieval, assembly, six driven screws, load and release in the same run. All four episodes fell short. One ended at a revision change, one lost a pin and failed both re-grasps, and two stopped under overload. The selected records cannot reproduce the runs or establish autonomous manufacturing.
-
-### Offline inspection and project tests
-
-```sh
-uv run --frozen python assembly02.py
-uv run --frozen python skills/manufactory-sim/scripts/sim.py case
-uv run --frozen python -m unittest discover -s tests -v
-uv run --frozen python smoke.py
-```

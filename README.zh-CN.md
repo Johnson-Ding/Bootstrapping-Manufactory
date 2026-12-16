@@ -4,37 +4,33 @@
 
 [English](README.md) · [本地主页](homepage/index.html) · [来源与 Apache-2.0 许可](PROVENANCE.md)
 
-[主页](https://johnson-ding.github.io/manufactory-site/) · [下载源码](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/Manufactory-v0.1.0.zip) · [校验文件](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/SHA256SUMS) · [训练与复现](research/README.md)
+[主页](https://johnson-ding.github.io/manufactory-site/) · [下载源码](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/archive/refs/heads/main.zip) · [Skills 校验值](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/blob/main/downloads/SHA256SUMS) · [训练与复现](research/README.md)
 
-## 有什么用
+**从一段现场视频开始。** 用实测尺寸校准台面，在仿真里检查机器人够不够得到、夹不夹得住、松手后工件停在哪里。没有现场素材也可以先跑下面的定位台和抓取对照。
 
-用 Manufactory Skills 把工厂现场变成能编辑、能试跑、能复核的仿真工位。
-
-1. **工厂仿真环境构建**。从现场素材和尺寸搭建工位，选配设备，定义任务、容差和验收条件。
-2. **MCP 和 Skills**。[MCP](server.py) 提供工具，[Skills](skills/manufactory-sim/SKILL.md) 按具身 Harness 的设计组织执行、独立验收和学习。
-3. **标杆案例 [自举manufactory](examples/assembly02/README.md)**（技术标识 Manufactory-Sim）。两只 BH-03i 灵巧手能装出第三只吗？一次监督实验装好了三个预制模组，四轮完整制造都未通过。
-
-[下载 Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/manufactory-sim.zip) · [随附副本](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
+[下载 Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/raw/main/downloads/manufactory-sim.zip) · [随附副本](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
 
 ![工位上的两条机械臂朝向打开玻璃门的打印机](homepage/workcell.jpg)
 
 *工位仿真示意重建，由 Blender Cycles 离线渲染。通用设备和打印件单独建模，与下方可运行示例和监督实验的模型不同。*
 
-## 怎么下载
+## 01 · 部署工厂仿真环境
+
+### 怎么下载
 
 把[技能包](downloads/manufactory-sim.zip)放进新的空项目，文件名保持为 manufactory-sim.zip。完整源码解压后可直接从 downloads 文件夹取包。技能包包含脚本、练习与离线复核数据，MCP 服务需完整项目。
 
 在这个项目打开 Claude Code，把下方指令粘贴到**对话输入框**。复制只取得文字，仍需发送并审核工具请求。仅在当前项目安装，不改全局设置。
 
 ```text
-请检查当前目录的 manufactory-sim.zip，仅在本项目 .claude/skills 中安装，遇同名目录就停止。先说明依赖并等我确认，再用 uv 和 Python 3.12 运行技能的 line demo 合成定位练习，给我 PASS、FAIL 两份报告的路径和原因。
+请检查当前目录的 manufactory-sim.zip，仅在本项目 .claude/skills 中安装，遇同名目录就停止。先说明依赖并等我确认，再用 uv 和 Python 3.12 运行技能的 line demo 合成定位练习，说明 PASS 和 FAIL 的判定依据。
 ```
 
 项目内的入口为 `.claude/skills/manufactory-sim/SKILL.md`。安装后可在该项目新会话输入 `/manufactory-sim`。已在断网隔离环境验证 Claude Code 识别技能，未验证在线模型自动安装。只提供获准分享的素材。
 
 ### 快速入门
 
-准备 uv、Python 3.12、unzip、可用的 MuJoCo OpenGL 环境和 PATH 中的 Blender 5。首次运行会下载依赖。无需 Claude Code、视频或机器人也可试跑。若尚未安装，在仅有 ZIP 的空项目中用 POSIX 终端运行以下命令。若已安装，设置第一行变量后只执行最后一行。复跑请更换输出目录。
+准备 uv、Python 3.12 和 unzip。渲染报告另需 MuJoCo OpenGL 环境和 PATH 中的 Blender 5。首次运行会下载依赖。无需 Claude Code、视频或机器人也可试跑。若尚未安装，在仅有 ZIP 的空项目中用 POSIX 终端运行以下命令。若已安装，设置第一行变量后只执行最后一行。复跑请更换输出目录。
 
 ```sh
 SKILL=.claude/skills/manufactory-sim
@@ -44,15 +40,9 @@ test ! -e "$SKILL" &&
   uv run --no-project --python 3.12 --with-requirements "$SKILL/scripts/requirements.txt" python "$SKILL/scripts/sim.py" line demo first-station
 ```
 
-打开输出中的两份 report.html。直线台的第二段目标为 430 mm，末 200 ms 须保持在 ±1 mm 内。两次运行分别指令 430 mm 和 420 mm，预期前者显示 PASS（通过），后者显示 FAIL（超差）。两份都出现说明练习按预期运行。样例使用固定脚本和理想编码器，不代表自主训练或实机验收。复跑请换新目录。
+查看终端中的两轮结果。仅在需要图文报告时追加 `--report`。直线台的第二段目标为 430 mm，末 200 ms 须保持在 ±1 mm 内。两次运行分别指令 430 mm 和 420 mm，预期前者显示 PASS（通过），后者显示 FAIL（超差）。两份都出现说明练习按预期运行。样例使用固定脚本和理想编码器，不代表自主训练或实机验收。复跑请换新目录。
 
 [工位、设备与任务配置](skills/manufactory-sim/references/indexing.md) 可分别复用。自定义工位先交人工审核，确认后再按请求运行。
-
-## 有什么优势
-
-- **独立验收**。定位台根据冻结的任务条件与逐毫秒轨迹重算保持误差，忽略控制器自报的分数。
-- **失败留痕**。保留超差的采样、失败原因和输入版本。证据缺失时标为未验收，避免把记录缺口算成通过。
-- **可复现**。同一布局可换任务和工具。比较两份报告的误差曲线、初始双视图和轨迹摘要。核对布局时可把 Blender 渲染与 MuJoCo 物理视图并排比较。
 
 ### 用完整项目搭建工位
 
@@ -70,6 +60,10 @@ uv run --frozen python demo.py --equipment
 ```
 
 每次运行均新建工位。打开输出的技术审核页查看尺寸、多相机画面、漂移与接触检查，再打开最后一行的路径。第一条示例仅提供 MuJoCo 预览，后两条可切换同一姿态的 Blender 和 MuJoCo 视图。前两套工位只有固定设施，第三套选配简化 BH-03i 双臂与掌心相机。示例工件均固定。静置 0.35 秒的预检无法证明可达性、排除所有固定体重叠或验收工艺。
+
+## 02 · 具身 Harness
+
+System 2 每 200 毫秒接收最新观测，System 0 持续执行。动作超时触发重规划，脱手后由适配器在当前场景重新定位和抓取。默认不设任务时限。策略声明完成后，裁判才按冻结条件检查封存记录。
 
 ### MCP 和 Skills
 
@@ -124,7 +118,33 @@ uv run --frozen python skills/manufactory-sim/scripts/sim.py decide "$HOME/.manu
 4. 检查 `world_status` 和 `task_preflight`。当前未接入抓放执行器和考官。获批后如需查看，`deploy_sim` 加载暂停的本地仿真，`observe_sim` 读取可用相机与传感器，`close_sim` 释放会话。没有硬件指令。
 5. 可选的 `asset_download` 和 `asset_list` 管理获许可的 HTTPS 直链 CAD，单件不超过 64 MiB。人工核对授权、格式和尺度。请私下保管工位、决定、下载和审核页。可用 FACTORY_HOME 与 FACTORY_CAD 更改存放目录。
 
-## 查看案例 · 自举manufactory
+## 03 · 实验工具与复现
+
+在源码根目录执行，输出目录须为空且尚未创建。第一条启动 MuJoCo，第二条只检查合成样本的评分。
+
+```sh
+uv run --frozen python research/hand/bench.py outputs/contact
+uv run --frozen python skills/manufactory-sim/scripts/sim.py episode demo outputs/check --variants place drop push violation assembly_error
+```
+
+**实跑** · [双垫接触台](research/hand/README.md)用同一套夹垫搬运方块。正常组完成放置，提前松开组在 977 毫秒脱手。**回放** · 用回执读取封存的采样，不重新模拟。**合成检查** · 预期五组一过，四个反例分别测试推移、掉落、违规和装配顺序。通过 MCP 调用 `episode_demo` 和 `episode_review`，详见[命令与适配接口](skills/manufactory-sim/references/episodes.md)。
+
+### 离线复核与项目测试
+
+```sh
+uv run --frozen python assembly02.py
+uv run --frozen python skills/manufactory-sim/scripts/sim.py case
+uv run --frozen python -m unittest discover -s tests -v
+uv run --frozen python smoke.py
+```
+
+## 04 · 为通用抓取设计灵巧手
+
+**夹住了什么？** 手指互相挤压也能产生触觉信号。先确认接触的是目标，再检查对向夹持、离开支撑、持稳、搬运和放置。平桌横销测试中，原控制器的基线组 20 次全部夹空。指壳可能先碰桌，单纯增加摩擦不能补足指腹与桌面的间隙。
+
+**从全包到 L 形。** 把接触面集中在指腹和端部。薄甲片探向低矮边缘，甲根测力和力矩，用来区分探边与受阻。视觉负责重新定位，触觉可提示搬运时失压。掉落后重新接近、夹取和持稳，保留上次脱手证据。[基础手](research/hand/design.py) · [N1 指端 CAD 与可复现范围](research/hand/README.md)
+
+### 旗舰案例 · 自举manufactory
 
 “自举”指用已有设备制造同类设备。[自举manufactory](examples/assembly02/README.md) 沿用技术标识 Manufactory-Sim，研究双臂取件、装配和验收。两个实验使用不同几何和考题，成绩分开报告。
 
@@ -137,12 +157,3 @@ uv run --frozen python skills/manufactory-sim/scripts/sim.py decide "$HOME/.manu
 ### BH-03i 选配设备实验
 
 [五轮监督记录](examples/equipment/README.md)考察用两只手装出第三只手。Cell 的 3/3 是同一轮内三个预制模组达到等效紧固和保持标准。Maker 要求同轮完成取件、装配、六颗螺钉紧固、带载和释放，四轮均未通过。一轮换版封存，一轮横销掉落且两次重抓失败，另两轮过载停机。随附的是记录摘录，不能据此复演或证明自主制造。
-
-### 离线复核与项目测试
-
-```sh
-uv run --frozen python assembly02.py
-uv run --frozen python skills/manufactory-sim/scripts/sim.py case
-uv run --frozen python -m unittest discover -s tests -v
-uv run --frozen python smoke.py
-```

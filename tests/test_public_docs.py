@@ -16,21 +16,20 @@ class PublicDocsTest(unittest.TestCase):
                 self.assertIn("`assembly02_report`", text)
                 self.assertIn("`assembly02`", text)
 
-    def test_three_deliverables(self):
+    def test_four_sections(self):
         for name in ("README.md", "README.zh-CN.md"):
             text = (ROOT / name).read_text(encoding="utf-8")
-            _, intro, env, tools, case = text.split("\n## ")
+            intro, env, tools, experiments, case = text.split("\n## ")
             self.assertIn("downloads/manufactory-sim.zip", intro)
-            self.assertIn(".claude/skills", env)
-            self.assertIn("PASS", env)
-            self.assertIn("FAIL", env)
-            self.assertIn("incomplete", case)
-            for term in ("MCP", "Skills", "自举manufactory", "Manufactory-Sim", "BH-03i"):
-                self.assertIn(term, intro.split("![")[0])
-            self.assertIn("line demo", env)
+            for idx, section in enumerate((env, tools, experiments, case), 1):
+                self.assertTrue(section.startswith(f"0{idx} · "))
+            for term in (".claude/skills", "PASS", "FAIL", "line demo"):
+                self.assertIn(term, env)
             for term in ("server.py", "SKILL.md", "embodied-harness.md", "System 2", "System 0"):
                 self.assertIn(term, tools)
-            for term in ("Manufactory-Sim", "BH-03i", "3/3", "0/23", "Maker", "assembly02"):
+            for term in ("bench.py", "episode demo", "episode_review", "977"):
+                self.assertIn(term, experiments)
+            for term in ("Manufactory-Sim", "BH-03i", "3/3", "0/23", "Maker", "assembly02", "incomplete", "N1"):
                 self.assertIn(term, case)
 
     def test_download_and_copy(self):
