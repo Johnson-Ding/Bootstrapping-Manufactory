@@ -1,6 +1,8 @@
 # Manufactory
 
-[简体中文](README.zh-CN.md) · [Local homepage](homepage/index.html) · [Provenance and pending licenses](PROVENANCE.md)
+[简体中文](README.zh-CN.md) · [Local homepage](homepage/index.html) · [Provenance · Apache-2.0](PROVENANCE.md)
+
+[Website](https://johnson-ding.github.io/manufactory-site/) · [Source ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/Manufactory-v0.1.0.zip) · [Checksums](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/SHA256SUMS) · [Training and reproduction](research/README.md)
 
 ## What can I use it for?
 
@@ -10,7 +12,7 @@ Use Manufactory Skills to build a factory simulation you can edit, run and check
 2. **MCP and Skills.** [MCP](server.py) exposes tools. [Skills](skills/manufactory-sim/SKILL.md) use the embodied Harness design to organize execution, independent evaluation and learning.
 3. **Flagship case · [自举manufactory](examples/assembly02/README.md)** (technical ID Manufactory-Sim). Can two BH-03i robot hands build a third? Three prefabricated modules passed in one supervised run. None of four full builds passed.
 
-[Download Skills ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
+[Download Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/manufactory-sim.zip) · [Bundled ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
 
 ![Two industrial arms face an open printer across a workbench](homepage/workcell.jpg)
 
@@ -18,7 +20,7 @@ Use Manufactory Skills to build a factory simulation you can edit, run and check
 
 ## Download and install
 
-Save the [skill archive](downloads/manufactory-sim.zip) as manufactory-sim.zip in a new, empty project. The full candidate also contains it under downloads. The archive includes scripts, exercises and offline inspection data. The MCP server requires the full project.
+Save the [skill archive](downloads/manufactory-sim.zip) as manufactory-sim.zip in a new, empty project. The full source package also contains it under downloads. The archive includes scripts, exercises and offline inspection data. The MCP server requires the full project.
 
 Open Claude Code in that project and paste the following into the **chat input**. Copying only transfers text. Send it and review tool requests. Installation is project-local.
 

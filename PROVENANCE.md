@@ -1,8 +1,8 @@
-# Provenance and release status / 来源与发布状态
+# Provenance / 来源
 
-Local candidate for Johnson-Ding/Manufactory. The owner has yet to select terms for code, documentation, data and images. No license is granted here. Third-party robot and CAD rights remain with their owners.
+Project code, documentation and original examples are available under [Apache-2.0](LICENSE). This grant excludes third-party assets. See the [release inventory](research/README.md).
 
-本地候选版。代码、文档、数据和图像的许可待所有者确认，此处未授予许可。第三方机器人及 CAD 权利归原权利人。
+项目自有代码、文档和自制示例采用 [Apache-2.0](LICENSE)。第三方资产不在授权范围内。参见[发布清单](research/README.md)。
 
 ## Product and examples / 产品和示例
 

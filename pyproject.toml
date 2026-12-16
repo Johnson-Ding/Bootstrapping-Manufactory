@@ -3,3 +3,6 @@ name = "manufactory-world-mcp"
 version = "0.1.0"
 requires-python = ">=3.12"
 dependencies = ["mcp==1.30.0", "mujoco==4.1.0", "numpy>=1.26", "pillow>=10", "httpx>=0.28,<1"]
+
+[project.optional-dependencies]
+training = ["torch>=2.6", "gymnasium>=1.0", "stable-baselines3>=2.4", "imageio>=2.34", "imageio-ffmpeg>=0.5"]

@@ -5,6 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <title>Manufactory Skills — 把你的工位搬进仿真环境</title>
+<script>
+const preference = 'manufactory-site.language'
+const titles = {en: 'Manufactory Skills — Bring your workcell into simulation', 'zh-CN': 'Manufactory Skills — 把你的工位搬进仿真环境'}
+function matchLanguage(tag) {
+  const base = String(tag).split(/[-_]/)[0].toLowerCase()
+  return base === 'zh' ? 'zh-CN' : base === 'en' ? 'en' : null
+}
+function initialLanguage() {
+  let saved
+  try { saved = localStorage.getItem(preference) } catch {}
+  if (saved === 'zh-CN' || saved === 'en') return saved
+  for (const tag of navigator.languages || []) {
+    const lang = matchLanguage(tag)
+    if (lang) return lang
+  }
+  return matchLanguage(navigator.language) || 'en'
+}
+function setLanguage(lang) {
+  document.documentElement.lang = lang
+  document.title = titles[lang]
+}
+setLanguage(initialLanguage())
+</script>
 <style>
 :root{--ink:#131516;--paper:#f6f5f0;--signal:#ffd044;--line:#cecec6;--muted:#54575a;--pad:max(6.25vw,(100vw - 1536px)/2);--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
 *{box-sizing:border-box}
@@ -426,6 +449,7 @@ html[lang=en] .hero h1{font-size:clamp(39px,4.1vw,80px)}
 <section id="download" class="wrap block">
 <div class="eyebrow">01 · SKILLS</div>
 <h2><span lang="zh-CN">下载与安装</span><span lang="en">Download and install</span></h2>
+<p class="product"><a href="https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/Manufactory-v0.1.0.zip"><span lang="zh-CN">下载完整源码</span><span lang="en">Source ZIP</span></a> · <a href="https://github.com/Johnson-Ding/Bootstrapping-Manufactory">GitHub</a> · <a href="https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/SHA256SUMS">SHA-256</a> · <a href="../research/README.md"><span lang="zh-CN">训练与复现</span><span lang="en">Training and reproduction</span></a></p>
 <div class="onboard"><div>
 <h3><span lang="zh-CN">只装在当前项目</span><span lang="en">Install in this project only</span></h3>
 <p><span lang="zh-CN">将 <a href="../downloads/manufactory-sim.zip" download="manufactory-sim.zip">manufactory-sim.zip</a> 放进新的空项目。在这里打开 Claude Code，把首屏复制的指令粘贴到对话框，发送后逐项审核。复制不会自动安装。</span><span lang="en">Save <a href="../downloads/manufactory-sim.zip" download="manufactory-sim.zip">manufactory-sim.zip</a> in an empty project. Open Claude Code there, paste the copied instruction in chat, send it and review tool requests. Copying alone does not install anything.</span></p>
@@ -552,7 +576,7 @@ test ! -e "$SKILL" &amp;&amp;
 </section>
 </main>
 <footer class="wrap flex dark">
-<p class="meta"><span lang="zh-CN">本地候选版 · 许可待定</span><span lang="en">Local candidate · Licenses pending</span></p>
+<p class="meta"><span lang="zh-CN">开放源码 · Apache-2.0</span><span lang="en">Open source · Apache-2.0</span></p>
 <div class="flex">
 <a class="link readme" href="../README.zh-CN.md" target="_blank" rel="noopener">README <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
 <a class="link" href="../examples/equipment/README.md" target="_blank" rel="noopener"><span lang="zh-CN">精选结果</span><span lang="en">Selected results</span> <svg class="icon" aria-hidden="true"><use href="#up"/></svg></a>
@@ -587,11 +611,9 @@ const all = selector => document.querySelectorAll(selector)
 const byId = id => document.getElementById(id)
 const dialog = document.querySelector('dialog')
 byId('floor').src = byId('contact').src
-const titles = {'zh-CN': document.title, en:'Manufactory Skills — Bring your workcell into simulation'}
-all('[data-lang]').forEach(button => button.onclick = () => {
+function updateLanguage(button) {
   const locale = button.dataset.lang
-  document.documentElement.lang = locale
-  document.title = titles[locale]
+  setLanguage(locale)
   all('[data-lang]').forEach(item => item.setAttribute('aria-pressed', item === button))
   all('.readme').forEach(a => a.href = '../' + (locale === 'en' ? 'README.md' : 'README.zh-CN.md'))
   all('img').forEach(img => {
@@ -601,6 +623,10 @@ all('[data-lang]').forEach(button => button.onclick = () => {
   resetCopy()
   resetInstall()
   byId('dismiss').setAttribute('aria-label',locale === 'en' ? 'Close' : '关闭')
+}
+all('[data-lang]').forEach(button => button.onclick = () => {
+  updateLanguage(button)
+  try { localStorage.setItem(preference, button.dataset.lang) } catch {}
 })
 function selectView(button) {
   button.parentElement.querySelectorAll('button').forEach(choice => {
@@ -664,6 +690,7 @@ installButton.onclick = async () => {
   }
   installTimer = setTimeout(resetInstall, 3500)
 }
+updateLanguage(document.querySelector('[data-lang="' + document.documentElement.lang + '"]'))
 </script>
 </body>
 </html>

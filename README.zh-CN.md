@@ -1,6 +1,8 @@
 # Manufactory
 
-[English](README.md) · [本地主页](homepage/index.html) · [来源与待定许可](PROVENANCE.md)
+[English](README.md) · [本地主页](homepage/index.html) · [来源与 Apache-2.0 许可](PROVENANCE.md)
+
+[主页](https://johnson-ding.github.io/manufactory-site/) · [下载源码](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/Manufactory-v0.1.0.zip) · [校验文件](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/SHA256SUMS) · [训练与复现](research/README.md)
 
 ## 有什么用
 
@@ -10,7 +12,7 @@
 2. **MCP 和 Skills**。[MCP](server.py) 提供工具，[Skills](skills/manufactory-sim/SKILL.md) 按具身 Harness 的设计组织执行、独立验收和学习。
 3. **标杆案例 [自举manufactory](examples/assembly02/README.md)**（技术标识 Manufactory-Sim）。两只 BH-03i 灵巧手能装出第三只吗？一次监督实验装好了三个预制模组，四轮完整制造都未通过。
 
-[下载 Skills ZIP](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
+[下载 Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/releases/download/v0.1.0/manufactory-sim.zip) · [随附副本](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
 
 ![工位上的两条机械臂朝向打开玻璃门的打印机](homepage/workcell.jpg)
 
@@ -18,7 +20,7 @@
 
 ## 怎么下载
 
-把[技能包](downloads/manufactory-sim.zip)放进新的空项目，文件名保持为 manufactory-sim.zip。完整候选解压后可直接从 downloads 文件夹取包。技能包包含脚本、练习与离线复核数据，MCP 服务需完整项目。
+把[技能包](downloads/manufactory-sim.zip)放进新的空项目，文件名保持为 manufactory-sim.zip。完整源码解压后可直接从 downloads 文件夹取包。技能包包含脚本、练习与离线复核数据，MCP 服务需完整项目。
 
 在这个项目打开 Claude Code，把下方指令粘贴到**对话输入框**。复制只取得文字，仍需发送并审核工具请求。仅在当前项目安装，不改全局设置。
 
