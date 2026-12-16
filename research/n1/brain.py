@@ -1,0 +1,627 @@
+"""Sensor-conditioned N1 skills. No file, model, receipt, or scorer access."""
+
+import numpy as np
+from .servo import Goal, logrot, norm
+
+from .handle import Search
+from .runtime import Move, Request
+
+SHOES = ("f1", "f2", "thumb")
+MOUNTS = {"f1": [-28, 36, 0], "f2": [28, 36, 0], "thumb": [0, -36, 0]}
+VIEWS = ((-0.45, 0.92), (0.0, 0.87), (0.5, 1.12), (0.5, 0.65), (-0.5, 1.25), (0.0, 1.35))
+APPROACHES = ((-58, 0, 62), (-30, 35, 70), (-30, -35, 70), (0, 0, 85))
+OPEN = -0.16
+CLOSED = 0.135
+
+
+def tasks():
+    # Dependencies are assembly constraints. Choose among ready operations using
+    # the current camera and wrist, retaining partial work across regrasp.
+    graph = {
+        "scrape": (),
+        "remove": ("scrape",),
+        "motor": ("remove",),
+        "link": ("motor",),
+        "pin": ("link",),
+        "pad": ("pin",),
+        "bend": ("pad",),
+        "touch": ("bend",),
+        "straighten": ("touch",),
+    }
+    for j, name in enumerate(SHOES):
+        graph[name] = ("straighten",)
+        for i in (2 * j, 2 * j + 1):
+            graph[f"seat{i}"] = (name,)
+            graph[f"tight{i}"] = (f"seat{i}",)
+    graph["rest"] = tuple(f"tight{i}" for i in range(6))
+    graph["present"] = ("rest",)
+    graph["load"] = ("present",)
+    graph["release"] = ("load",)
+    return graph
+
+
+GRAPH = tasks()
+
+
+def item(stage):
+    if stage.startswith("tight"):
+        return "driver"
+    if stage.startswith("seat"):
+        return "screw"
+    if stage in ("scrape", "remove"):
+        return "scraper"
+    if stage == "present":
+        return "weight"
+    if stage in ("bend", "touch", "straighten", "rest", "load", "release"):
+        return ""
+    return stage
+
+
+def near(a, b, tol):
+    return a is not None and b is not None and norm(a - b) <= tol
+
+
+def opposition(s):
+    return min(max(s.load[:2]), s.load[2]) > 0.12
+
+
+class Brain:
+    def __init__(self, seed=0):
+        self.search = Search()
+        self.bias = np.random.default_rng(seed).uniform([-2, -0.6, -1], [2, 0.6, 1])
+        self.evidence = {}
+        self.stage = "scrape"
+        self.phase = "home"
+        self.views = set()
+        self.blocked = set()
+        self.route = 0
+        self.target = self.pick = self.anchor = self.before = None
+        self.held = self.loaded = False
+        self.last_move = None
+        self.confirm = None
+        self.reason = ""
+        self.lookup = None
+        self.seated = {}
+        self.reference = {}
+        self.last_ms = -1
+        self.final_ok = False
+        self.recovery = None
+
+    def authorize(self, req, ms):
+        if self.last_ms != ms:
+            return False
+        if req.kind == "blocked":
+            return bool(self.reason and req.reason == self.reason and req.evidence)
+        return (
+            req.kind == "submit"
+            and self.confirm is not None
+            and ms > self.confirm
+            and req.evidence == tuple(sorted(GRAPH))
+            and set(self.evidence) == set(GRAPH)
+            and self.phase == "verify_complete"
+            and self.final_ok
+        )
+
+    def reconsider(self):
+        self.confirm = None
+        self.phase = "reobserve"
+
+    def move(
+        self,
+        obs,
+        phase,
+        x=None,
+        grip=None,
+        side="right",
+        speed=130,
+        dwell=30,
+        aux=None,
+        watch=None,
+        rot=None,
+    ):
+        s = obs.hands[side]
+        x = s.xyz if x is None else np.asarray(x, dtype=float)
+        grip = (CLOSED if self.held else OPEN) if grip is None else grip
+        if rot is None:
+            rot = (
+                logrot(s.R)
+                if norm(x - s.xyz) < 0.1
+                else [0, -0.785 if item(self.stage) == "scraper" else 0, 0]
+            )
+        a = {"power": [0.0]}
+        a.update(aux or {})
+        timeout = min(
+            30000,
+            int(
+                2300
+                + 1000 * norm(x - s.xyz) / speed
+                + dwell
+                + 1000
+                * max(
+                    abs(a["power"][0]),
+                    abs(self.last_move.goal.aux["power"][0]) if self.last_move else 0,
+                )
+                / 3
+            ),
+        )
+        g = Goal(
+            side,
+            x.tolist(),
+            list(rot),
+            [grip] * 3,
+            timeout,
+            speed=speed,
+            angular=1.1,
+            tolerance=2.5,
+            aux=a,
+        )
+        self.phase = phase
+        if watch is None:
+            watch = item(self.stage) if self.held else ""
+        self.last_move = Move(phase, g, dwell, watch)
+        self.start_ms = obs.ms
+        return self.last_move
+
+    def scan(self, obs, key):
+        s = obs.hands["right"]
+        if self.lookup != (self.stage, key):
+            self.lookup = (self.stage, key)
+            self.views.clear()
+        if len(self.views) == len(VIEWS):
+            self.reason = f"{key} not localizable for {self.stage} across reachable views"
+            return Request("blocked", self.reason, tuple(sorted(self.views)))
+        i = next(j for j in range(len(VIEWS)) if j not in self.views)
+        self.views.add(i)
+        # Clear the right wrist from the camera cone, retain a held part.
+        x = s.xyz.copy()
+        if not self.held:
+            x += np.clip(np.array([515.0, -75.0, 1010.0]) - x, [-109, -85, -25], [75, 60, 30])
+        head = VIEWS[i]
+        rot = logrot(s.R) if self.held else [0, -0.38, 0]
+        if key == "scraper" and obs.search is not None and not self.held and i > 0:
+            # A wrist bearing without depth is a search cue, never a pick.
+            # Shift the arm out of the head cone and vary wrist pitch to
+            # expose different surfaces. Stay in the existing scan envelope.
+            visible = len(obs.search.palms["right"].rays) >= 36 or bool(self.search.history)
+            if visible:
+                head = ((-0.30, 0.98), (-0.45, 0.92), (-0.18, 1.04), (-0.5, 0.78), (0.0, 0.96))[
+                    i - 1
+                ]
+                x = s.xyz + np.clip(
+                    np.array([490.0, -120.0, 1000.0]) - s.xyz, [-80, -65, -30], [65, 85, 35]
+                )
+                rot = [0, (-0.785 if i % 2 else -0.48), 0]
+        return self.move(
+            obs,
+            "scan",
+            x,
+            aux={"head": list(head)},
+            dwell=180,
+            rot=rot,
+        )
+
+    def source(self, o):
+        name = "weight" if self.stage == "load" else item(self.stage)
+        if name == "scraper" and o.search is not None:
+            # Only a current, cross-checked observation starts a pick. While
+            # approaching, recheck the previous estimate against this palm view.
+            if self.pick is not None:
+                if self.phase in ("align", "approach"):
+                    return (
+                        self.pick
+                        if o.search.side_at(self.pick) or o.search.confirms(self.pick)
+                        else None
+                    )
+                if self.held and o.search.side_at(self.pick):
+                    return self.pick
+            if not self.held and self.phase not in ("close", "lift", "steady"):
+                return self.search.add(o)
+            return None
+        if name != "screw":
+            return o.points.get(name)
+        screws = [
+            v
+            for k, v in o.points.items()
+            if k.startswith("screw") and all(not near(v, t, 10) for t in self.seated.values())
+        ]
+        return min(screws, key=lambda p: norm(p - o.hands["right"].xyz), default=None)
+
+    def attached(self, o, name):
+        s = o.hands["right"]
+        if self.loaded and not opposition(s):
+            return False
+        p = self.source(o)
+        palm = o.palms["right"].get(name, 0)
+        # A color patch on the table is not carried by the wrist.
+        if self.anchor is not None and norm(s.xyz - self.anchor) > 22 and near(p, self.pick, 10):
+            return False
+        aligned = p is not None and near(p, s.xyz, 36)
+        return bool(
+            (palm >= (90 if name in ("scraper", "driver") else 6) or aligned)
+            and (opposition(s) or np.mean(s.flex) > -0.08)
+        )
+
+    def monitor(self, o, a):
+        if (
+            a.phase == "scan"
+            and item(self.stage) == "scraper"
+            and not self.held
+            and o.search is not None
+        ):
+            self.search.add(o)
+        if a.watch:
+            if self.loaded and not opposition(o.hands["right"]):
+                return "lost_pressure"
+            if not self.attached(o, a.watch):
+                return "lost_visual"
+        if a.phase == "approach":
+            p = self.source(o)
+            if p is not None and 28 < norm(p - self.pick) < 95:
+                return "target_moved"
+        return None
+
+    def recover(self, o, why):
+        self.search = Search()
+        self.recovery = why
+        self.held = self.loaded = False
+        self.anchor = None
+        self.route = (self.route + 1) % len(APPROACHES)
+        self.views.clear()
+        self.lookup = None
+        self.pick = None
+        # Power down before leaving the work. Reopen and resense after retreat.
+        return self.move(o, "reopen", grip=OPEN, watch="", dwell=120)
+
+    def failed(self, o, last):
+        if last in ("lost_pressure", "lost_visual", "target_moved"):
+            if self.stage == "load":
+                self.evidence.pop("present", None)
+            return self.recover(o, last)
+        if self.phase == "scan":
+            if last == "timeout":
+                # An unfinished camera movement proves nothing about visibility.
+                self.views.clear()
+                if self.held:
+                    return self.use(o) if self.stage != "load" else self.test(o)
+                self.phase = "reobserve"
+                return self.plan(o)
+            return self.scan(o, self.lookup[1])
+        if self.phase in ("reopen", "retreat"):
+            return self.scan(o, "recovery clearance")
+        # Infeasibility is scoped to an unchanged scene and a distinct approach,
+        # never a count of timeouts or drops.
+        if last == "replan" and self.last_move is not None:
+            aim = self.pick if self.phase == "align" else np.asarray(self.last_move.goal.xyz)
+            key = (self.stage, self.phase, tuple(np.rint(aim / 5).astype(int)))
+            self.blocked.add((key, self.route))
+            if all((key, i) in self.blocked for i in range(len(APPROACHES))):
+                self.reason = "same kinematic obstruction after all approach directions"
+                return Request("blocked", self.reason, tuple(map(str, key)))
+        if (
+            self.held
+            and self.attached(o, item(self.stage))
+            and self.phase not in ("lift", "steady", "detour")
+        ):
+            self.route = (self.route + 1) % len(APPROACHES)
+            return self.move(
+                o,
+                "detour",
+                o.hands["right"].xyz + np.array(APPROACHES[self.route]) * 0.35,
+                speed=60,
+            )
+        return self.recover(o, last)
+
+    def choose(self, o):
+        ready = [
+            k
+            for k, deps in GRAPH.items()
+            if k not in self.evidence and all(d in self.evidence for d in deps)
+        ]
+        if not ready:
+            return None
+
+        def rank(k):
+            p = o.points.get(item(k))
+            if k.startswith("seat"):
+                p = next((v for n, v in o.points.items() if n.startswith("screw")), None)
+            return (
+                0 if k.startswith("tight") else 1 if k.startswith("seat") else 2,
+                norm(o.hands["right"].xyz - p) if p is not None else float("inf"),
+            )
+
+        return min(ready, key=rank)
+
+    def mark(self, o, detail, release=True):
+        self.evidence[self.stage] = {"ms": o.ms, "observation": detail}
+        self.blocked.clear()
+        self.views.clear()
+        self.lookup = None
+        if self.held and release:
+            self.held = self.loaded = False
+            return self.move(o, "put_down", grip=OPEN, dwell=120, watch="")
+        self.phase = "select"
+        return self.plan(o)
+
+    def grasp(self, o):
+        s = o.hands["right"]
+        name = item(self.stage)
+        p = self.source(o)
+        if self.phase == "close":
+            self.loaded = opposition(s)
+            if not self.attached(o, name):
+                return self.recover(o, "empty")
+            self.anchor = s.xyz.copy()
+            self.held = True
+            return self.move(o, "lift", s.xyz + [0, 0, 55], speed=65)
+        if self.phase == "lift":
+            if s.xyz[2] - self.anchor[2] < 35:
+                return self.recover(o, "no_lift")
+            return self.move(o, "steady", dwell=500)
+        if self.phase == "steady":
+            if o.ms - self.start_ms < 500 or not self.attached(o, name):
+                return self.recover(o, "slip")
+            return self.use(o)
+        occluded = p is None and (
+            (name == "scraper" and o.search is not None) or o.palms["right"].get(name, 0) < 6
+        )
+        if self.phase == "approach":
+            if not near(s.xyz, self.target, 5):
+                return self.recover(o, "misaligned")
+            if occluded:
+                return self.recover(o, "occluded")
+            return self.move(o, "close", grip=CLOSED, dwell=140)
+        if self.phase == "align":
+            if p is not None and near(p, self.pick, 20):
+                self.target += 0.25 * (p - self.pick)
+            if occluded:
+                return self.scan(o, name)
+            return self.move(o, "approach", self.target, speed=72)
+        if p is None:
+            return self.scan(o, name)
+        self.loaded = False
+        self.anchor = None
+        self.pick = p.copy()
+        self.target = p + ([8, 0, -8] if name == "scraper" else [0, 0, -3]) + self.bias
+        return self.move(o, "align", self.target + APPROACHES[self.route])
+
+    def destination(self, o):
+        p, k = o.points, self.stage
+        if k in SHOES and "base" in p:
+            return p["base"] + MOUNTS[k]
+        if k in ("motor", "link", "pin", "pad") and "f2" in p:
+            return (
+                p["f2"]
+                + {
+                    "motor": [0, 0, 0],
+                    "link": [0, 0, 43],
+                    "pin": [0, 0, 43],
+                    "pad": [0, -17.33, 99.45],
+                }[k]
+            )
+        if k.startswith("seat"):
+            i = int(k[-1])
+            finger = SHOES[i // 2]
+            if finger in p:
+                return p[finger] + np.array([19.5, 14, 0]) * (1 if i % 2 else -1)
+        if k.startswith("tight"):
+            t = self.seated[int(k[-1])]
+            return self.screw_at(o, t)
+        if k == "present" and "base" in p:
+            return p["base"] + [0, 0, 80]
+
+    @staticmethod
+    def screw_at(o, t):
+        return min(
+            (p for k, p in o.points.items() if k.startswith("screw") and near(p, t, 9)),
+            key=lambda p: norm(p - t),
+            default=None,
+        )
+
+    def use(self, o):
+        k = self.stage
+        p = o.points
+        if k in ("scrape", "remove"):
+            link = p.get("link")
+            if link is None:
+                return self.scan(o, "link")
+            if self.phase == "draw":
+                delta = self.before[0] - link[0]
+                if delta >= 15 and k == "scrape":
+                    return self.mark(o, {"advance_mm": delta, "link": link}, release=False)
+                if k == "remove" and link[0] < 650 and delta > 0:
+                    return self.mark(o, {"link": link, "advance_mm": delta})
+                if delta < 3:
+                    return self.failed(o, "no_transfer")
+            if self.phase == "insert":
+                self.before = link.copy()
+                return self.move(o, "draw", o.hands["right"].xyz + [-85, 0, 4], speed=48)
+            # Blade is forward and below the grip. Move below the link then draw outward.
+            aim = link + [-260, 0, 35]
+            if self.phase != "preinsert":
+                return self.move(o, "preinsert", aim + [-60, 0, 30], aux={"head": [0, 0.87]})
+            return self.move(o, "insert", aim, speed=52)
+        dest = self.destination(o)
+        if dest is None:
+            return self.scan(o, "destination")
+        if k.startswith("tight"):
+            return self.drive(o, dest)
+        if self.phase == "place":
+            if not near(dest, self.dest, 5):
+                return self.failed(o, "fixture_moved")
+            if k == "present":
+                return (
+                    self.mark(o, {"weight": p["weight"]}, release=False)
+                    if near(p.get("weight"), dest, 18)
+                    else self.failed(o, "weight")
+                )
+            self.held = self.loaded = False
+            return self.move(o, "inspect_place", grip=OPEN, dwell=250)
+        if self.phase == "over":
+            self.dest = dest.copy()
+            return self.move(o, "place", dest, speed=38, dwell=150)
+        return self.move(o, "over", dest + [0, 0, 60])
+
+    def drive(self, o, dest):
+        s = o.hands["right"]
+        finger = SHOES[int(self.stage[-1]) // 2]
+        support = o.points.get(finger)
+        if support is None:
+            return self.scan(o, "support")
+        if self.phase == "power_off":
+            feed = self.before[2] - dest[2]
+            if 1.5 <= feed <= 2.5 and near(self.before, dest, 3) and self.powered >= 3400:
+                return self.mark(o, {"feed_mm": feed, "head": dest, "powered_ms": self.powered})
+            return self.failed(o, "feed_unconfirmed")
+        if self.phase == "drive":
+            self.powered = o.ms - self.start_ms
+            return self.move(o, "power_off", dwell=100)
+        if self.phase == "engage":
+            left = o.hands["left"]
+            if not near(left.xyz, support, 26) or not (
+                opposition(left) or o.palms["left"].get(finger, 0) >= 6
+            ):
+                return self.scan(o, "left support")
+            self.before = dest.copy()
+            return self.move(
+                o, "drive", s.xyz + [0, 0, -2], speed=8, aux={"power": [8]}, dwell=3400
+            )
+        if self.phase == "brace":
+            return self.move(o, "engage", dest + [0, 0, 137], speed=35, dwell=100)
+        return self.move(
+            o, "brace", support + [0, 0, 12], side="left", grip=0.08, speed=70, dwell=100
+        )
+
+    def test(self, o):
+        k = self.stage
+        p = o.points
+        s = o.hands["right"]
+        if k in ("bend", "straighten", "touch"):
+            if "pad" not in p or "f2" not in p:
+                return self.scan(o, "module")
+            relative = p["pad"] - p["f2"]
+            if k == "touch":
+                if (
+                    self.phase == "touch"
+                    and near(s.xyz, p["pad"], 15)
+                    and (opposition(s) or o.palms["right"].get("pad", 0) >= 6)
+                ):
+                    return self.mark(o, {"tcp": s.xyz, "pad": p["pad"]})
+                if self.phase == "touch":
+                    return self.scan(o, "touch alignment")
+                return self.move(o, "touch", p["pad"], speed=30, dwell=150)
+            if self.phase == k:
+                delta = norm(relative - self.reference["pad"])
+                if (k == "bend" and delta > 6) or (k == "straighten" and delta < 4):
+                    return self.mark(o, {"motion_mm": delta})
+                return self.failed(o, "no_flex")
+            if k == "bend":
+                self.reference["pad"] = relative.copy()
+            return self.move(
+                o,
+                k,
+                s.xyz + [0, 0, 45],
+                aux={"product": [0, 0.2 if k == "bend" else 0, 0, 0]},
+                dwell=400,
+            )
+        if k == "rest":
+            if not self.assembled(o):
+                return self.scan(o, "three mounted fingers")
+            for side in ("left", "right"):
+                h = o.hands[side]
+                if norm(h.xyz - p["base"]) < 155 or max(h.flex) > 0:
+                    return self.move(o, "withdraw", h.xyz + [0, 0, 100], side=side, grip=OPEN)
+            if (
+                self.phase == "rest"
+                and o.ms - self.start_ms >= 2000
+                and all(near(p[n], self.reference[n], 3) for n in SHOES)
+            ):
+                return self.mark(o, {"rest_ms": o.ms - self.start_ms})
+            self.reference.update({n: p[n].copy() for n in SHOES})
+            return self.move(o, "rest", dwell=2100)
+        if "weight" not in p or "base" not in p:
+            return self.scan(o, "weight")
+        if k == "load":
+            if self.phase == "clamp":
+                self.held = self.loaded = False
+                return self.move(o, "handover", grip=OPEN, dwell=150)
+            if self.phase == "handover":
+                self.before = p["weight"].copy()
+                return self.move(o, "load", s.xyz + [0, 0, 110], grip=OPEN, dwell=2100)
+            if self.phase == "load":
+                if (
+                    o.ms - self.start_ms >= 2000
+                    and near(p["weight"], self.before, 4)
+                    and p["weight"][2] > 823
+                    and norm(s.xyz - p["weight"]) > 75
+                ):
+                    return self.mark(o, {"held_ms": o.ms - self.start_ms, "weight": p["weight"]})
+                self.evidence.pop("present", None)
+                return self.recover(o, "dropped_weight")
+            return self.move(
+                o, "clamp", watch="weight", aux={"product": [0.18, 0.18, 0.18, 0]}, dwell=350
+            )
+        if (
+            self.phase == "release"
+            and p["weight"][2] < 810
+            and self.before[2] - p["weight"][2] > 15
+        ):
+            return self.mark(o, {"weight": p["weight"]})
+        if self.phase == "release":
+            return self.scan(o, "release confirmation")
+        return self.move(o, "release", aux={"product": [-0.15, -0.15, -0.15, 0]}, dwell=500)
+
+    def assembled(self, o):
+        p = o.points
+        return "base" in p and all(near(p.get(n), p["base"] + MOUNTS[n], 5) for n in SHOES)
+
+    def plan(self, o):
+        k = self.choose(o)
+        if k is None:
+            self.final_ok = (
+                self.assembled(o) and "weight" in o.points and o.points["weight"][2] < 810
+            )
+            if not self.final_ok:
+                self.confirm = None
+                return self.scan(o, "final configuration")
+            if self.confirm is not None and self.phase == "verify_complete":
+                return Request(
+                    "submit",
+                    "all operations evidenced and release reobserved",
+                    tuple(sorted(self.evidence)),
+                )
+            self.confirm = o.ms
+            return self.move(o, "verify_complete", dwell=300)
+        if self.stage != k:
+            self.views.clear()
+        self.stage = k
+        if not item(k):
+            return self.test(o)
+        if self.held:
+            return self.use(o)
+        return self.grasp(o)
+
+    def decide(self, o, last):
+        self.last_ms = o.ms
+        self.recovery = None
+        if last is not None and last != "achieved":
+            return self.failed(o, last)
+        if self.last_move and self.last_move.watch and not self.attached(o, self.last_move.watch):
+            if self.stage == "load":
+                self.evidence.pop("present", None)
+            return self.recover(o, "detached")
+        if self.phase == "reopen":
+            s = o.hands["right"]
+            return self.move(o, "retreat", s.xyz + np.array(APPROACHES[self.route]) * 0.6)
+        if self.phase == "inspect_place":
+            dest = self.destination(o)
+            pos = self.screw_at(o, self.dest) if self.stage.startswith("seat") else self.source(o)
+            if near(dest, self.dest, 5) and near(pos, dest, 4):
+                if self.stage.startswith("seat"):
+                    self.seated[int(self.stage[-1])] = pos.copy()
+                return self.mark(o, {"position": pos, "destination": dest})
+            return self.recover(o, "placement_unconfirmed")
+        if self.phase in ("align", "approach", "close", "lift", "steady"):
+            return self.grasp(o)
+        if self.held and self.stage != "load":
+            return self.use(o)
+        return self.plan(o)
