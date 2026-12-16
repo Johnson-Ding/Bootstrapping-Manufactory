@@ -63,13 +63,35 @@ class RetentionTests(unittest.TestCase):
         self.assertEqual(g.sample(frame(1100, 55, None)), "edge_hidden")
         self.assertFalse(g.clear(1100))
 
+    def test_early_settle_requires_review(self):
+        b, a = closed()
+        self.assertEqual(a.phase, "settle")
+        b.monitor(frame(300), a)
+        self.assertEqual(b.decide(frame(350), "achieved").phase, "review")
+        self.assertFalse(b.evidence)
+
+    def test_feed_then_lift(self):
+        g = Retention(frame(), PICK, BASIS)
+        g.sample(frame())
+        self.assertEqual(g.advance(frame())[0], "unhook")
+        g.sample(frame(400, 3, 0))
+        phase, goal, _, speed = g.advance(frame(400, 3, 0))
+        self.assertEqual((phase, speed), ("unhook", 20))
+        np.testing.assert_allclose(goal, PICK + [3, 0, 6])
+        g.sample(frame(600, 6, 6))
+        phase, goal, _, _ = g.advance(frame(600, 6, 6))
+        self.assertEqual(phase, "lift")
+        np.testing.assert_allclose(goal, PICK + [0, 0, 30])
+
     def test_interrupted_unhook(self):
         b, a = closed()
+        self.assertEqual(a.phase, "settle")
+        a = b.decide(frame(500), "achieved")
         self.assertEqual(a.phase, "unhook")
-        np.testing.assert_allclose(a.goal.xyz, PICK + [15, 0, 6])
-        review = b.decide(frame(400), "replan")
+        np.testing.assert_allclose(a.goal.xyz, PICK + [4, 0, 3])
+        review = b.decide(frame(600), "replan")
         self.assertEqual(review.phase, "review")
-        b.monitor(frame(600), review)
+        b.monitor(frame(800), review)
         self.assertEqual(b.decide(frame(1000), "achieved").phase, "reseat")
 
     def test_loss_preserves_last_hint(self):

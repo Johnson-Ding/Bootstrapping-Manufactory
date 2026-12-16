@@ -60,8 +60,8 @@ class Palm:
         return int((far > near).sum())
 
 
-def bearings(im, cal):
-    y, x = np.where(chroma(im))
+def bearings(im, cal, mask=None):
+    y, x = np.where(chroma(im) if mask is None else mask)
     f = 120 / np.tan(np.deg2rad(cal["fovy"][0] / 2))
     rays = np.column_stack(((x - 159.5) / f, (119.5 - y) / f, -np.ones(len(y))))
     return Palm(1000 * cal["position"], rays @ cal["rotation"].reshape(3, 3).T @ BASIS.T)
@@ -76,6 +76,7 @@ class View:
     blade: np.ndarray | None = None
     head: tuple | None = None
     offset: np.ndarray | None = None
+    bright: Palm | None = None
 
     def summary(self):
         return {
@@ -102,7 +103,7 @@ class View:
         )
 
 
-def view(images, cloud, roi, cal, wrists):
+def view(images, cloud, roi, cal, wrists, bright=None):
     r, g, b = images[0].astype(float).transpose(2, 0, 1)
     blue = (b > 50) & (g > 0.63 * b) & (g < 0.91 * b) & (r < 0.44 * b)
     return View(
@@ -112,6 +113,7 @@ def view(images, cloud, roi, cal, wrists):
         cloud[roi & chroma(images[0])],
         cloud[roi & blue],
         *calibration(cal["rotation"]),
+        bearings(images[1], wrists["right"], bright),
     )
 
 

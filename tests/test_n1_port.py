@@ -49,6 +49,17 @@ class Evidence(unittest.TestCase):
     def test_weight_and_sensor_modes(self):
         from research.n1.inference import Residual, trim
 
+        prev = np.full(3, 0.05)
+        z = np.zeros(3)
+        args = (np.full(3, 0.12), prev, z, z)
+        np.testing.assert_allclose(
+            trim(*args, balanced=True, flex=z), [0.044, 0.044, 0.056]
+        )
+        np.testing.assert_allclose(
+            trim(*args, balanced=True, side="left", flex=z), trim(*args)
+        )
+        with self.assertRaises(ValueError):
+            trim(*args, balanced=True)
         rgb = np.zeros((3, 240, 320, 3), np.uint8)
         depth = np.ones((240, 320))
         q = np.zeros(33)

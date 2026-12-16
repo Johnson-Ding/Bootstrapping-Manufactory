@@ -76,15 +76,26 @@ class Residual:
         return out[:3] * 0.001
 
 
-def trim(f, prev, load, v):
-    """Apply only during closure. Arrays are per-hand, in radians and newtons."""
+def trim(f, prev, load, v, *, balanced=False, side="right", flex=None):
+    """Apply only during closure. Pass Session adapter balanced flag, measured flex and masked loads per hand."""
     residual = np.clip(v, -0.0025, 0.0025)
-    delta = np.clip(0.0015 * (3.0 - load) + residual, -0.006, 0.003)
+    balanced = balanced and side == "right"
+    target = 3.0
+    if balanced:
+        if flex is None:
+            raise ValueError("balanced closure requires measured flex")
+        diff = np.mean(flex[:2]) - flex[2]
+        target = np.array([1.5, 1.5, 3.0 + np.clip(12 * diff, -1.2, 0)])
+    delta = np.clip(0.0015 * (target - load) + residual, -0.006, 0.003)
     cmd = np.where(
         load > 0.10,
         np.minimum(0.19, prev + delta),
         np.clip(f + residual, prev, prev + 0.006),
     )
+    if balanced:
+        paired = 0.028 - np.clip(0.20 * diff, -0.008, 0.012)
+        cap = flex + np.array([paired, paired, 0.056])
+        cmd = np.minimum(cmd, np.maximum(prev - 0.006, cap))
     return np.clip(cmd, -0.25, 0.32)
 
 

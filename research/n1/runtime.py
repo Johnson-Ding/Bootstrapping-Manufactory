@@ -88,7 +88,7 @@ class Session:
         elif source == "policy" and self.move is None:
             self.brain.reconsider()
 
-    def plan(self):
+    def boundary(self):
         # A final frame is needed for a new physical decision, never for each servo tick.
         self.io.capture()
         before = clock()
@@ -98,7 +98,12 @@ class Session:
                 return
             self.io.wait()
         self.times["boundary_camera_s"] += clock() - before
-        obs = self.io.latest
+        return self.io.latest
+
+    def plan(self):
+        obs = self.boundary()
+        if self.end:
+            return
         before = clock()
         action = self.brain.decide(obs, self.last)
         self.times["decision_s"] += clock() - before
@@ -121,6 +126,7 @@ class Session:
             raise ValueError("invalid servo mode or dwell")
         s = self.io.read(g.side)
         self.servo = System0(g, s)
+        self.io.balanced = self.brain.stage in ("scrape", "remove") and min(g.grip) > 0
         self.zero = s.xyz.copy()
         self.line = np.asarray(g.xyz) - self.zero
         self.aux = self.io.validate_aux(g.aux)
@@ -171,6 +177,16 @@ class Session:
         self.ok = self.ok + 1 if ok else 0
         # Dwell is elapsed time between samples, not the number of samples.
         if self.ok > action.dwell:
+            # A drop may occur after the final periodic camera check.
+            # Use the same boundary observation the next plan will consume.
+            if action.watch == "scraper" and self.checked < io.steps:
+                final = self.boundary()
+                if self.end:
+                    return
+                why = self.brain.monitor(final, action)
+                self.log("check", seq=self.seq, image=final.ms, feedback=why)
+                if why:
+                    return self.finish(why)
             return self.finish("achieved")
         if k >= g.timeout:
             return self.finish("timeout")
@@ -192,7 +208,11 @@ class Session:
             self.servo.correction = 1.0 if err < 5 else 1.0 + min(0.15, dev * 0.01)
             io.capture()
             self.log(
-                "progress", seq=self.seq, mm=err, cross_mm=dev, image=io.latest.ms if io.latest else None
+                "progress",
+                seq=self.seq,
+                mm=err,
+                cross_mm=dev,
+                image=io.latest.ms if io.latest else None,
             )
 
     def run(self):

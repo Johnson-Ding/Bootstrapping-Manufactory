@@ -119,7 +119,7 @@ class Regression(unittest.TestCase):
             )
             approaches = [e["goal"]["xyz"] for e in moves if e["phase"] == "approach"]
             np.testing.assert_allclose(
-                approaches[-1], io.drops[-1] + [8, 0, -8] + b.bias
+                approaches[-1], io.drops[-1] + [8, 0, -8] + b.bias + 14 * np.array([-1, 0, 1]) / np.sqrt(2)
             )
             self.assertEqual(
                 [e["ms"] for e in rec.events if e["event"] == "progress"],

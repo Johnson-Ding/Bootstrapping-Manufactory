@@ -1,6 +1,10 @@
-# N1 v3.2.1 · search and retention / 搜索与持握复核
+# N1 v3.2.2 · search and retention / 搜索与持握复核
 
-Source freeze (SHA-256 of the full internal manifest) `61ead594bcc23da41d46c30741348234d8c0580356d04dfa931b978d5f9f989a`. This is a component revision. Skills/MCP remains 0.2.0. The public SHA256SUMS covers the portable subset and uses repository-relative paths.
+Source freeze (SHA-256 of the full internal manifest) `7b5b8706eaa1884d2ca0de8c0528c35f03638ea62fa10ab62b04e2e538067261`. This is a component revision. Skills/MCP remains 0.2.0. The public SHA256SUMS covers the portable subset and uses repository-relative paths.
+
+After closure, require at least 200 ms of stable evidence before advancing. Feed 3–4 mm and raise 3 mm per step for up to two steps, then lift in stages. Check retention again at action boundaries. During closure pass the adapter’s balanced flag, side, measured finger angles (flex) and mode-masked loads to inference.trim. Intermediate-state checks end before transport and do not count as trials.
+
+闭合后至少稳定 200 毫秒再前送。每段前送 3 至 4 毫米并抬腕 3 毫米，最多两段，然后分段上提。动作结束时复查持握。闭合时向 inference.trim 传入适配器的 balanced 标记、左右手、实测指角 flex 和按模式屏蔽后的载荷。中途状态短测止于搬运前，不计入正式成绩。
 
 Recovery yaw is computed from the head pivot. At either stop, scan targets fan inward within ±0.50 rad. Camera-based scans count only distinct, fresh views confirmed at the requested angle. Scoring and integrity checks are unchanged. Fusion reacquisition and dynamic lift remain unverified.
 
@@ -19,6 +23,6 @@ uv run --frozen sh research/n1/env.sh
 
 The controller clears the return lip before lifting. It checks blade and wrist motion together, pauses for review on ambiguous evidence and reacquires the handle near its last observed position after loss. These signals guide control only. The offline judge scores independently.
 
-控制器先移出回钩，再抬升。通过刃部和手腕的相对运动复核持握，出现疑点时暂停复查，失持后根据最近位置重新定位手柄并重抓。控制信号不参与赛后独立判分。公开合成回归 19 项，冻结源回归 32 项，两者均不代表动态抓取成功。
+控制器先移出回钩，再抬升。通过刃部和手腕的相对运动复核持握，出现疑点时暂停复查，失持后根据最近位置重新定位手柄并重抓。控制信号不参与赛后独立判分。公开合成回归 21 项，冻结源回归 34 项，两者均不代表动态抓取成功。
 
-The 19 portable checks differ from the 32 offline source checks. The latter use the original simulator, sealed frames and calibration. The fixture supplies ideal observations without physics. No assembly score follows from the synthetic sequence. The adapter owns the world and must implement observation, servo and event ports. No default episode deadline. Action timeout returns to planning. A completion request still requires independent inspection.
+The 21 portable checks differ from the 34 offline source checks. The latter use the original simulator, sealed frames and calibration. The fixture supplies ideal observations without physics. No assembly score follows from the synthetic sequence. The adapter owns the world and must implement observation, servo and event ports. No default episode deadline. Action timeout returns to planning. A completion request still requires independent inspection.

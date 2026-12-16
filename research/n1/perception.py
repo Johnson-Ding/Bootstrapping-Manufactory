@@ -148,5 +148,5 @@ def observe(ms, hands, imgs, depth, calibration, digest="", wrists=None):
         # The legacy single-view detector remains available to archived,
         # uncalibrated regression fixtures only. Never promote it in live mode.
         points.pop("scraper", None)
-        search = view(imgs, xyz, roi, calibration, wrists)
+        search = view(imgs, xyz, roi, calibration, wrists, colors(imgs[1])["orange"])
     return Observation(ms, hands, points, palms, digest, search)

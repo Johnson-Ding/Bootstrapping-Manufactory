@@ -19,8 +19,12 @@ class Retention:
         self.forward = self.frame[:, 0].copy()
         self.forward[2] = 0
         self.forward /= max(norm(self.forward), 1e-6)
-        self.raised = rotation([0, -0.045, 0])
-        self.lift_rot = self.frame @ self.raised @ BASIS.T
+        self.pitch = 0.0
+        self.forward_steps = 0
+        self.prev_flex = s.flex.copy()
+        self.stable_since = None
+        self.lag = self.flex_step = self.rise = 0.0
+        self.previous_lag = 0.0
         self.reference = s.flex.copy()
         self.pressure = opposition(s)
         self.area = o.palms["right"].get("scraper", 0)
@@ -69,6 +73,11 @@ class Retention:
         change = np.max(abs(s.flex - self.reference))
         edge = self.edge(o)
         rise = None if self.base is None or edge is None else edge - self.base
+        self.flex_step = float(np.max(abs(s.flex - self.prev_flex)))
+        self.prev_flex = s.flex.copy()
+        self.previous_lag = self.lag
+        self.rise = rise
+        self.lag = 0.0 if rise is None else float(delta[2] - rise)
         # Detect a pivot against the rest while the wrist is still ascending.
         lag = not self.verified and rise is not None and delta[2] - rise > 9
         slip = lag or (visible and (change > 0.095 or (palm < 0.80 * self.area and change > 0.052)))
@@ -85,6 +94,18 @@ class Retention:
             signal = "obscured"
         elif not self.verified and rise is None:
             signal = "edge_hidden"
+        # In RGB-only operation, both opposing finger groups must be
+        # obstructed short of free closure while the palm sees the handle.
+        obstructed = min(s.flex[:2]) < 0.10 and s.flex[2] < 0.10
+        direct = p is not None and norm(p - s.xyz) < 17
+        if (
+            signal
+            or not (paired or (not self.pressure and (obstructed or direct)))
+            or self.flex_step > 0.035
+        ):
+            self.stable_since = None
+        elif self.stable_since is None:
+            self.stable_since = o.ms
         # Clearance needs co-motion and a stable handle, not just high TCP.
         # Conservative optical margin above a 15 mm rise. Never awards credit.
         clear = (
@@ -106,3 +127,31 @@ class Retention:
 
     def clear(self, ms):
         return self.clear_since is not None and ms - self.clear_since >= 500
+
+    def advance(self, o):
+        # Tilt and feed are coupled: a lagging blade with changing fingers
+        # suggests rotation inside the hand. Limit further horizontal load.
+        hand = o.hands["right"]
+        change = max(abs(hand.flex - self.reference))
+        caution = (
+            self.lag > 2
+            or self.lag - self.previous_lag > 1.5
+            or change > 0.04
+            or self.flex_step > 0.02
+        )
+        feed = 0.0
+        if self.forward_steps == 0 or (self.forward_steps < 2 and self.rise < 12 and change < 0.07):
+            feed = 3.0 if caution else 4.0
+            self.forward_steps += 1
+        self.pitch = float(
+            np.clip(self.pitch + (0.016 if feed else 0.043) + 0.003 * self.lag, 0, 0.18)
+        )
+        goal = hand.xyz + self.forward * feed
+        goal[2] = min(self.anchor[2] + 55, hand.xyz[2] + (3 if feed else 24))
+        rot = self.frame @ rotation([0, -self.pitch, 0]) @ BASIS.T
+        return (
+            ("unhook" if feed else "lift"),
+            goal,
+            rot,
+            (20 if caution else 26) if feed else (42 if caution else 52),
+        )
