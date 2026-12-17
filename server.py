@@ -35,8 +35,15 @@ def runtime_check()->dict[str,object]:
     version=None
     if exe:
         try:
-            output=subprocess.check_output([exe,"--version"],text=True,timeout=10)
+            output=subprocess.check_output([exe,"--version"],stdin=subprocess.DEVNULL,text=True,timeout=10)
             version=next((s for s in output.splitlines() if s.startswith("Blender ")),None)
+            if version is None:
+                # The Microsoft Store launcher prints nothing, so ask Blender itself.
+                with tempfile.TemporaryDirectory() as tmp:
+                    out=Path(tmp)/"version"
+                    code=f"import bpy;open({str(out)!r},'w').write(bpy.app.version_string)"
+                    subprocess.run([exe,"-b","--factory-startup","--python-expr",code],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,timeout=60)
+                    if out.is_file(): version="Blender "+out.read_text()
         except (OSError, subprocess.SubprocessError):
             pass
     checks=dict(blender=bool(version),still_renderer=renderer.is_file(),
@@ -53,7 +60,7 @@ def case(key):
     return p
 
 def sim(action,p,*args):
-    r=subprocess.run([sys.executable,str(SIM),action,str(p),*args],capture_output=True,text=True,timeout=180)
+    r=subprocess.run([sys.executable,str(SIM),action,str(p),*args],stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=180)
     if r.returncode and not (action=="review" and (p/"reviews").exists()):
         raise ValueError((r.stderr or r.stdout)[-1400:])
     return r.stdout.strip()
@@ -275,7 +282,7 @@ def close_sim(session_id:str)->bool:
     return sessions.pop(session_id,None) is not None
 
 def line_cli(action,p,*args):
-    r=subprocess.run([sys.executable,str(SIM),"line",action,str(p),*args],capture_output=True,text=True,timeout=300)
+    r=subprocess.run([sys.executable,str(SIM),"line",action,str(p),*args],stdin=subprocess.DEVNULL,capture_output=True,text=True,timeout=300)
     if r.returncode and not (action=="score" and r.returncode==1 and r.stdout.startswith("{")):
         raise ValueError((r.stderr or r.stdout)[-800:])
     return r.stdout.strip()
@@ -337,7 +344,7 @@ def episode_demo(variants:list[Literal["place","push","drop","violation","assemb
     return dict(batch=key,**episode_cli("demo",root/key,"--variants",*variants))
 
 def episode_cli(action,folder,*args):
-    result=subprocess.run([sys.executable,str(SIM),"episode",action,str(folder),*args],capture_output=True,text=True)
+    result=subprocess.run([sys.executable,str(SIM),"episode",action,str(folder),*args],stdin=subprocess.DEVNULL,capture_output=True,text=True)
     if result.returncode:raise ValueError(result.stderr[-400:])
     return json.loads(result.stdout)
 

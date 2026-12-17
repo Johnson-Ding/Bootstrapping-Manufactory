@@ -26,7 +26,7 @@ def render(review):
                 np.savez(p/f"{len(parts)}.npz",v=m.mesh_vert[v:v+m.mesh_vertnum[k]],f=m.mesh_face[f:f+m.mesh_facenum[k]])
             parts.append([kind,d.geom_xpos[i].tolist(),d.geom_xmat[i].tolist(),m.geom_size[i].tolist(),color[:3].tolist(),m.body(m.geom_bodyid[i]).name])
         (p/'objects.json').write_text(json.dumps(parts))
-        subprocess.run([os.getenv("BLENDER","blender"),"-b","--factory-startup","--python-exit-code","1","-P",str(renderer),"--",tmp],stdout=subprocess.DEVNULL,timeout=300,check=True)
+        subprocess.run([os.getenv("BLENDER","blender"),"-b","--factory-startup","--python-exit-code","1","-P",str(renderer),"--",tmp],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,timeout=300,check=True)
         (review.parent.parent/(review.name+"-blender-v1.png")).write_bytes((p/"studio.png").read_bytes())
 
 def viewer(review,state,mode="both"):
