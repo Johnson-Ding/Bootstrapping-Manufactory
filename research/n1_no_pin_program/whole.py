@@ -1,0 +1,129 @@
+"""Constrained task-space IK from robot encoders and nominal robot kinematics."""
+import numpy as np
+from goal_harness import norm,logrot,cap
+from nail_model import mj
+
+class BodyIK:
+    def __init__(self,m,fixed,side="right"):
+        self.m=m
+        self.d=mj.MjData(m)
+        self.base=m.body('base').id
+        self.fixed=fixed
+        self.side=side
+        passive='left' if side=='right' else 'right'
+        names=[f'torso_{i}' for i in range(6)]+[f'{side}_arm_{i}' for i in range(7)]+[f'{passive}_arm_{i}' for i in range(7)]
+        self.ids=np.array([m.joint(n).id for n in names])
+        self.act=np.array([int(np.flatnonzero(m.actuator_trnid[:,0]==j)[0]) for j in self.ids])
+        assert np.array_equal(m.jnt_dofadr[self.ids],self.ids) and np.array_equal(m.jnt_qposadr[self.ids],self.ids)
+        assert np.all(m.actuator_gear[self.act,0]==1)
+        self.lo=np.maximum(m.jnt_range[self.ids,0],m.actuator_ctrlrange[self.act,0])
+        self.hi=np.minimum(m.jnt_range[self.ids,1],m.actuator_ctrlrange[self.act,1])
+        if side=="left":self.hi[1]=min(self.hi[1],.655)
+        self.J=np.empty((6,m.nv))
+        self.right=m.site(side+'_tcp')
+        self.left=m.site(passive+'_tcp')
+        self.free=np.arange(6 if fixed else 0,13)
+        self.weights=np.array([.02,.065,.075,.085,.05,.18,1,1,1,1,1,1,1])[self.free]
+        if side=='left':self.weights=np.array([.06,.05,.2,.15,.1,.3,1,1,1,1,1,1,1])[self.free]
+        self.left_goal=None
+
+    def fk(self):
+        mj.mj_kinematics(self.m,self.d)
+        mj.mj_comPos(self.m,self.d)
+
+    def frame(self,site):
+        k=site.bodyid[0]
+        R=self.d.xmat[k].reshape(3,3)
+        return self.d.xpos[k]+R@site.pos,R
+
+    def solve(self,enc,control,p,R,edge,preview=False):
+        m,d=self.m,self.d
+        d.qpos[:33]=enc
+        origin=control[self.act]
+        d.qpos[self.ids]=origin
+        self.fk()
+        a=self.free
+        j=self.ids[a]
+        # Permit smooth withdrawal from an inherited stop, never command
+        # outside it. Increase reserve as the shoulder and elbow move inward.
+        reserve=.025 if preview else .0008
+        lo=np.minimum(self.lo+0.032,np.maximum(self.lo,origin+reserve))
+        hi=np.maximum(self.hi-0.032,np.minimum(self.hi,origin-reserve))
+        offset=edge*.001
+        target=p*.001+R@offset
+        # Reference changes with forward extension and lateral bearing.
+        bias=np.zeros(13)
+        reach=np.clip((p[0]-430)/210,0,1)
+        yaw=np.arctan2(p[1]+180,p[0])
+        bias[:6]=m.key('home').qpos[3:9]+[0,.07*reach,.03*reach,-.024*reach,0,.42*yaw]
+        if self.side=='left':
+            bias[:6]=m.key('home').qpos[3:9]+[0,.13*reach,.1*reach,.04*reach,0,-.12*reach]
+        bias[6:]=np.clip(origin[6:13],self.lo[6:13]+.20,self.hi[6:13]-.20)
+        null=cap((bias[a]-origin[a])*(.38 if preview else .025),.075 if preview else .003)
+        err=np.inf
+        for i in range(65 if preview else 10):
+            x,B=self.frame(self.right)
+            at=x+B@offset
+            e=np.r_[target-at,.18*logrot(R@B.T)]
+            reserve_com=getattr(self,'stationary',False)
+            if reserve_com:
+                cm=(d.subtree_com[self.base]-d.xpos[self.base])[:2]
+                bias_cm=np.clip(cm,[-.119,-.071],[.119,.071])-cm
+                e=np.r_[e,bias_cm]
+            err=norm(e)
+            if i and err<.000025: break
+            mj.mj_jac(m,d,self.J[:3],self.J[3:],at,self.right.bodyid[0])
+            A=self.J[:,j].copy()
+            A[3:]*=.18
+            if reserve_com:
+                mj.mj_jacSubtreeCom(m,d,self.J[:3],self.base)
+                A=np.vstack((A,self.J[:2,j]))
+            z=null.copy() if not i else np.zeros(len(j))
+            if self.side=='left' and not i:
+                elbow=m.body('link_left_arm_3').id
+                mj.mj_jacBody(m,d,self.J[:3],None,elbow)
+                lateral=self.J[1,j]
+                # Fold inward in the blade/hand task null space before
+                # crossing the open door plane with the elbow.
+                penalty=np.clip((d.xpos[elbow,1]-.175)*9,0,1) if p[1]<265 else 0
+                z-=penalty*cap(lateral*(.15 if preview else .025),.045 if preview else .009)
+            q=d.qpos[j]
+            for _ in range(len(j)):
+                W=A.T*self.weights[:,None]
+                dq=z+W@np.linalg.solve(A@W+2e-5*np.eye(len(e)),e-A@z)
+                blocked=((q<=lo[a]+1e-7)&(dq<0))|((q>=hi[a]-1e-7)&(dq>0))
+                if not blocked.any(): break
+                A[:,blocked]=0
+                z[blocked]=0
+            d.qpos[j]=np.clip(q+np.clip(dq,-.08,.08),lo[a],hi[a])
+            self.fk()
+        # Clear the passive palm away from the active corridor. The left
+        # wrist gets its own Jacobian after each torso update.
+        x,_=self.frame(self.left)
+        if self.left_goal is None and not preview:
+            self.left_goal=x+([-.245,-.057,.20] if self.side=="right" else [-.045,-.12,.04])
+        # Turn the loose palm inward before folding the elbow. Move back
+        # out to receiving space only once clear of the door.
+        if getattr(self,'stationary',False) and self.left_goal is not None:
+            guide=self.left_goal.copy()
+        else:guide=None if preview else self.left_goal.copy()
+        if not preview and self.side=='right' and not getattr(self,'stationary',False):
+            guide[1]-=.105*np.clip((x[0]-.435)/.075,0,1)
+        left=self.ids[13:]
+        mj.mj_jac(m,d,self.J[:3],None,x,self.left.bodyid[0])
+        A=self.J[:3,left]
+        dq=A.T@np.linalg.solve(A@A.T+.0002*np.eye(3),cap(guide-x,.0025) if not preview else np.zeros(3))
+        d.qpos[left]=np.clip(origin[13:]+dq,lo[13:],hi[13:])
+        self.fk()
+        x,B=self.frame(self.right)
+        err=max(norm(np.r_[p*.001-x,.18*logrot(R@B.T)]),norm(target-x-B@offset))
+        com=d.subtree_com[self.base]-d.xpos[self.base]
+        # Inner rectangle of wheel/caster footprint. Keep a tipping
+        # reserve for unmodelled load and use bounded joint slew.
+        stable=abs(com[0])<.145 and abs(com[1])<.095
+        leftpos,_=self.frame(self.left)
+        clear=norm(leftpos-x)>.18 and leftpos[0]<.69
+        out=d.qpos[self.ids].copy()
+        if not (stable and (preview or clear) and np.isfinite(out).all() and np.all((out>=self.lo)&(out<=self.hi))):
+            err=np.inf
+        return out,err
