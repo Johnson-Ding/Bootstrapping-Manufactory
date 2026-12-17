@@ -1,0 +1,21 @@
+{
+  "goal": "Compare one arm with a fixture change for transferring two product variants.",
+  "evidence": "Synthetic planning example. A thumbnail gives no timing or scale. Request a full cycle and a changeover for each variant.",
+  "sku_changeover": "A and B share a station. Check differences in width, orientation, stops and tool swaps.",
+  "motion": "Trace pickup, approach, grasp, clearance, transfer, alignment, release and retreat. Record reference frame, contacts and timestamps for each SKU.",
+  "constraints": "Keep existing conveyor and guards. Reach, payload, part tolerances and available cycle time are unmeasured.",
+  "options": "Start with one arm and a common gripper. Compare an adjustable stop. Add a second actuator only for a demonstrated constraint such as simultaneous holding.",
+  "acceptance": "Compare placement error, cycle time, changeover time and interventions per SKU against agreed limits.",
+  "assumptions": "Synthetic scope only. Assume a fixed, separated top-down station, a holding fixture and different grip widths. Verify these assumptions before selection.",
+  "questions": [
+    "Which two variants differ most at pickup and release?",
+    "Which fixtures must stay, and what time and tolerance limits apply?"
+  ],
+  "profile": {
+    "task": "planar",
+    "support": "fixture",
+    "access": "fixed",
+    "people": "separated",
+    "change": "grip"
+  }
+}

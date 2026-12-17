@@ -32,8 +32,19 @@ async def check(home):
             r.raise_for_status()
         key=r.text.split()[-1]
         assert (await call("inspect_video",video_id=key)).content[-1].type=="image"
-        res=await call("draft_world",video_id=key,scale_basis="Estimated from example bench",fixtures=[dict(label="Bench",frame=1,x=.87,y=0,length=.94,width=2.25,height=.78,evidence="Synthetic fixture for protocol testing")])
         import json
+        brief=json.loads(Path("skills/manufactory-sim/references/multi-sku.json").read_text())
+        args=dict(video_id=key,scale_basis="Estimated from example bench",fixtures=[dict(label="Bench",frame=1,x=.87,y=0,length=.94,width=2.25,height=.78,evidence="Synthetic fixture for protocol testing")])
+        assert (await c.call_tool("draft_world",args)).isError
+        review=(await call("scene_review",video_id=key,brief=brief)).structuredContent
+        assert review["status"]=="needs_answers"
+        args.update(scene_revision=review["revision"],decision="confirm",user_reply="Synthetic fixture only")
+        assert (await c.call_tool("draft_world",args)).isError
+        brief.update(goal="Inspect the synthetic bench only",sku_changeover="No variants",questions=[],acceptance="Check fixture placement only")
+        review=(await call("scene_review",video_id=key,brief=brief)).structuredContent
+        assert (await c.call_tool("draft_world",args)).isError
+        args.update(scene_revision=review["revision"])
+        res=await call("draft_world",**args)
         world=json.loads(res.content[0].text)
         assert world["status"]=="pending",world
         view=await call("world_view",world_id=world["world_id"],mode="mujoco")

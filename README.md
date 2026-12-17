@@ -115,8 +115,10 @@ Add this stdio entry to the client, replacing the directory with the absolute ch
 {"mcpServers":{"manufactory":{"command":"uv","args":["--directory","/path/to/Manufactory","run","--frozen","python","server.py"]}}}
 ```
 
+[Robot selection by task, access and changeover](skills/manufactory-sim/references/robot-fit.md)
+
 1. Check `runtime_check`. Use `open_upload` on the same computer. Send the returned video ID to `inspect_video`. The host sees the brief and sampled frames. Redact sensitive material beforehand. A local upload does not guarantee local inference.
-2. The host interprets frames and supplies dimensions, scale and evidence to `draft_world`. Inspect `world_view` and the technical review. The default is [fixtures only](robot/empty.xml). Set FACTORY_ROBOT to the absolute path of [scene.xml](robot/scene.xml) for the example robot. Custom trusted MJCF requires compatible base, home pose and cameras. Recheck joints, sensors and clearances.
+2. Use [scene investigation](skills/manufactory-sim/references/discovery.md) and `scene_review` to compare actions and changeovers across SKUs. Resolve questions and let the user confirm the latest brief. Pass `scene_revision`, `decision="confirm"` and their `user_reply` to `draft_world`. Scope confirmation permits drafting only. The host interprets frames and supplies dimensions, scale and evidence to `draft_world`. Inspect `world_view` and the technical review. The default is [fixtures only](robot/empty.xml). Set FACTORY_ROBOT to the absolute path of [scene.xml](robot/scene.xml) for the example robot. Custom trusted MJCF requires compatible base, home pose and cameras. Recheck joints, sensors and clearances.
 3. Download the human decision from the review. Set WORLD_ID and DECISION to the returned ID and file path. With default storage, run the following command.
 
 ```sh

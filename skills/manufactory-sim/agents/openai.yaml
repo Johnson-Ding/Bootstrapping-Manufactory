@@ -1,4 +1,4 @@
 interface:
   display_name: "Manufactory Skills"
   short_description: "搭建可复用的制造工位，接入设备，运行受控实验并复核轨迹"
-  default_prompt: "请用 $manufactory-sim 搭建现场工位，标出估算项与验收条件，先给我看待确认版本。"
+  default_prompt: "请用 $manufactory-sim 先调研工序、换型与动作，和我确认约束、方案及验收条件后再建模。搭好工位后单独交我审核。"

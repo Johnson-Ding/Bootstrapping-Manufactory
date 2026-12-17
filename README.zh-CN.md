@@ -115,8 +115,10 @@ uv run --frozen python "$SIM" status cases/grip
 {"mcpServers":{"manufactory":{"command":"uv","args":["--directory","/path/to/Manufactory","run","--frozen","python","server.py"]}}}
 ```
 
+[按工序、通行和换型选择机器人](skills/manufactory-sim/references/robot-fit.md)
+
 1. 运行 `runtime_check`，在同一台电脑打开 `open_upload` 的链接，把视频编号交给 `inspect_video`。连接的模型可收到需求与采样帧。请事先脱敏，本地上传不保证本地推理。
-2. 客户端解读画面后向 `draft_world` 提交尺寸、比例和证据。检查 `world_view` 和技术审核页。服务默认[只建工位](robot/empty.xml)。将 FACTORY_ROBOT 设为 [scene.xml](robot/scene.xml) 的绝对路径即可接入示例双臂。更换可信 MJCF 时须适配基座、初始姿态与相机，重查关节、传感器和间隙。
+2. 先做[场景调研](skills/manufactory-sim/references/discovery.md)，用 `scene_review` 梳理不同产品的动作和换型。解决疑问，等用户确认本版范围后，将 `scene_revision`、`decision="confirm"` 和用户原话 `user_reply` 传给 `draft_world`。此次确认只允许建模。客户端解读画面后向 `draft_world` 提交尺寸、比例和证据。检查 `world_view` 和技术审核页。服务默认[只建工位](robot/empty.xml)。将 FACTORY_ROBOT 设为 [scene.xml](robot/scene.xml) 的绝对路径即可接入示例双臂。更换可信 MJCF 时须适配基座、初始姿态与相机，重查关节、传感器和间隙。
 3. 从审核页下载本人决定。将 WORLD_ID 和 DECISION 分别设为工位编号和决定文件路径。默认存储下运行以下命令。
 
 ```sh

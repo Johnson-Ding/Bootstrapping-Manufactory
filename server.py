@@ -1,4 +1,5 @@
 """Local, simulation-only factory intake for a vision-capable MCP host."""
+import importlib
 import json, os, re, secrets, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from typing import Annotated, Literal
@@ -11,8 +12,9 @@ ROOT=Path(os.getenv("FACTORY_HOME",Path.home()/".manufactory/worlds")).resolve()
 SIM=Path(os.getenv("FACTORY_SIM",Path(__file__).resolve().parent/"skills/manufactory-sim/scripts/sim.py"))
 DEMO_ROBOT=Path(__file__).resolve().parent/"robot/scene.xml"
 ROBOT=Path(os.getenv("FACTORY_ROBOT",Path(__file__).resolve().parent/"robot/empty.xml")).resolve()
-app=FastMCP("Manufactory",instructions="Use open_upload then inspect_video. Review the actual frames before proposing a layout. Never infer accurate dimensions without a scale. Ask the user to review the generated world. Simulation only.")
+app=FastMCP("Manufactory",instructions="Use open_upload then inspect_video. Review frames and the changeover with scene_review. Resolve questions and obtain explicit user confirmation before draft_world. Never infer accurate dimensions without a scale. Ask the user to review the generated world. Simulation only.")
 
+discovery = importlib.import_module("skills.manufactory-sim.scripts.discovery")
 from assembly02 import verify
 from assets import asset_download, asset_list
 app.tool()(asset_download)
@@ -139,16 +141,52 @@ def build(p,items,scale):
         questions=["请核对比例、设备位置、底座间距和相机视野。"],acceptance=["静置预检通过，人工核对工位后方可加载。"])
     (p/"spec.json").write_text(json.dumps(spec,ensure_ascii=False,indent=2))
 
+class SceneBrief(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    profile: discovery.robot_fit.Profile
+    goal: str
+    evidence: str
+    sku_changeover: str
+    motion: str
+    constraints: str
+    options: str
+    acceptance: str
+    assumptions: str
+    questions: list[str]
+
+
 @app.tool()
-def draft_world(video_id:str,fixtures:Annotated[list[Fixture],Field(min_length=1,max_length=36)],scale_basis:Annotated[str,Field(min_length=1,max_length=500)]):
-    """After examining frames, specify boxes (bottom is elevation) in metres relative to robot (forward +X, left +Y). State measured vs estimated scale, evidence and unknowns. Each edit creates a new world."""
+def scene_review(video_id: str, brief: SceneBrief) -> dict[str, object]:
+    """Summarize evidence with frame references, per-SKU actions and options. Compare the returned robot candidates. Resolve brief and fit questions, revise and show the result to the user. Wait for explicit scope confirmation."""
+    source = case(video_id)
+    record = discovery.review(brief.model_dump(), source)
+    (source / "scene-review.json").write_text(json.dumps(record, ensure_ascii=False))
+    return record
+
+
+@app.tool()
+def draft_world(video_id:str,fixtures:Annotated[list[Fixture],Field(min_length=1,max_length=36)],scale_basis:Annotated[str,Field(min_length=1,max_length=500)],
+                scene_revision:str, decision:Literal["confirm"], user_reply:str):
+    """Only after the user confirms scene_review. Quote their decision. Supply fixture boxes in metres (forward +X, left +Y, bottom elevation) and scale evidence. World review remains required."""
     source=case(video_id)
+    path=source/"scene-review.json"
+    if not path.is_file():
+        raise ValueError("Call scene_review first")
+    latest=json.loads(path.read_text())
+    record=discovery.review(latest["brief"],source)
+    confirmed=discovery.confirm(record,scene_revision,decision,user_reply)
     key=secrets.token_hex(8)
     with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
         p=Path(tmp)
         for f in ("brief.md","sources.json","sheet-01.jpg"):shutil.copyfile(source/f,p/f)
         shutil.copytree(source/"media",p/"media")
+        (p/"scene-confirmed.json").write_text(json.dumps(confirmed,ensure_ascii=False))
         build(p,fixtures,scale_basis)
+        spec=json.loads((p/"spec.json").read_text())
+        spec["goal"]=confirmed["brief"]["goal"]
+        spec["assumptions"].append(confirmed["brief"]["assumptions"])
+        spec["acceptance"].append(confirmed["brief"]["acceptance"])
+        (p/"spec.json").write_text(json.dumps(spec,ensure_ascii=False))
         sim("review",p)
         rev,state=sim("status",p).split()
         p.rename(ROOT/key)
