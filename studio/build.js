@@ -1,0 +1,29 @@
+import { build } from "esbuild";
+import fs from "node:fs";
+const js = async (file, define = {}) =>
+  (
+    await build({
+      entryPoints: [file + ".js"],
+      bundle: true,
+      minify: true,
+      write: false,
+      define,
+    })
+  ).outputFiles[0].text;
+const code = await js("app", {
+  WORKER_CODE: JSON.stringify(await js("worker")),
+});
+fs.writeFileSync(
+  "Studio.html",
+  fs
+    .readFileSync("index.html", "utf8")
+    .replace(
+      "</html>",
+      () =>
+        "<script>" +
+        code.replaceAll("</script", "<\\/script") +
+        "</script><!--" +
+        fs.readFileSync("node_modules/three/LICENSE", "utf8") +
+        "--></html>",
+    ),
+);

@@ -1,0 +1,29 @@
+# Real2Sim-Manufactory Studio
+
+双击 Studio.html，离线运行。index.html 是构建模板。全景、手部、俯视可切换，拖动旋转，滚轮缩放。WebGL 不可用时退回二维。仅本机内存，关闭前导出 JSON。无需登录，无远程控制。
+
+1. 初始在调试台。点击定位首错，观察夹持不足。选择 15 N，预演后记录纠错。
+2. 训练并配对复测。选一条未通过的工况，在同一帧对照 v0 和 v1。模型按质量预测恒定夹持力，带先验的岭回归，不更新视觉或全身控制。每轮拟合全部已记录标签，替换候选及其复测记录，需要保留请先导出。
+3. Real2Sim 手工设定质量、摩擦、偏移及耐压，变更会清空当前轮。Sim2Real 仅接受手填的外部结果，每工况每版本一行，人工干预计入分母。快照重新计算仿真，实机记录未经认证。
+4. 任务假设总法向力乘摩擦系数须覆盖等效载荷，偏移超过 16 mm 无法夹取，落点公差 12 mm。50 Hz 脚本化动作，工件滑脱后简化自由落下，未模拟碰撞、轮足平衡或手指接触。图中机器人为自建概念模型。48 个公开扰动属于开发集，反复选择参数可能过拟合。Worker 只能运行内置流程，无任意代码安全隔离。
+5. 独立复核区使用另一个 MuJoCo 任务。运行下列命令重建检查结果。临时轨迹随运行结束删除。快照没有认证功能，不用于正式判分。
+
+## 从项目根目录运行
+
+Node 22+ 与项目锁定 Python 环境。构建仅在改代码时需要。
+
+```sh
+(cd studio && npm ci && npm test && npm run build)
+uv sync --locked --python 3.12
+uv run --frozen python -m studio.verify_grip
+uv run --frozen python -m studio.smoke_lab
+uv run --frozen python -m studio.mcp_lab
+```
+
+最后一条为独立 MCP stdio 入口，工具 train_transfer。另可直接使用 JSON 进程接口，输出可从页面载入。拒绝的示教只返回 rejected。
+
+```sh
+echo '{"mass":360,"mu":32,"offset":0,"limit":19,"force":15}' | node studio/cli.js > sample.json
+```
+
+构建包含 Three.js，MIT 许可随 HTML 附带。未嵌入星海图模型、内部实验或客户素材。

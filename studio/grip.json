@@ -1,0 +1,37 @@
+{
+  "engine": "4.1.0",
+  "results": {
+    "release": {
+      "task": "N1-Public-01-Grip-01",
+      "passed": false,
+      "stage": "hold",
+      "reason": "lost_grip",
+      "elapsed_ms": 2200,
+      "marks_ms": {
+        "contact": 313,
+        "grip": 485,
+        "lift": 1000,
+        "hold": null,
+        "loss": 1184
+      },
+      "final_hold_ms": 0,
+      "receipt": "723aa15984d9f67c2ba5abe56ba44208b9f45e77a8acda8f1913bec04662931a"
+    },
+    "hold": {
+      "task": "N1-Public-01-Grip-01",
+      "passed": true,
+      "stage": "complete",
+      "reason": "held_at_end",
+      "elapsed_ms": 2200,
+      "marks_ms": {
+        "contact": 313,
+        "grip": 485,
+        "lift": 1000,
+        "hold": 1499,
+        "loss": null
+      },
+      "final_hold_ms": 1201,
+      "receipt": "d25bb090cafb5ba2e473af10fd88046388445bbc74cfb02ee428d5a6d3538396"
+    }
+  }
+}

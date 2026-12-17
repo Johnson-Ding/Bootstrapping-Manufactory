@@ -1,0 +1,530 @@
+import { scene } from "./scene.js";
+import {
+  baseline,
+  initial,
+  predict,
+  fit,
+  execute,
+  judge,
+  compare,
+} from "./engine.js";
+import proof from "./grip.json";
+const $ = (id) => document.getElementById(id),
+  names = ["Real2Sim", "调试台", "沙盒训练", "配对复测", "Sim2Real"],
+  reasons = {
+    ok: "工件已入位",
+    miss: "超出夹持范围",
+    over: "超过工件耐压上限",
+    off: "落点超出公差",
+    slip: "摩擦力不足，工件滑脱",
+  };
+let c = { ...initial },
+  labels = [],
+  w = null,
+  rows = [],
+  tab = 1,
+  frame = 56,
+  fs,
+  result,
+  active = "base",
+  playing = false,
+  target = 15,
+  worker,
+  timer,
+  real = [],
+  view,
+  custom = null;
+try {
+  view = scene($("canvas"));
+} catch {
+  $("mode").textContent = "2D · 兼容视图";
+  $("cams").hidden = true;
+  $("canvas").innerHTML =
+    '<canvas id="flat" width="900" height="460"></canvas>';
+  const g = $("flat").getContext("2d");
+  view = {
+    path() {},
+    show(p) {
+      g.clearRect(0, 0, 900, 460);
+      g.fillStyle = "#fff";
+      g.fillRect(70, 360, 760, 25);
+      g.fillStyle = "#a9cdf8";
+      g.fillRect(613, 350, 90, 10);
+      g.fillStyle = "#f88322";
+      g.fillRect(415 + p.z * 800, 280 - p.h * 800, 70, 80);
+      g.fillStyle = "#19497e";
+      g.fillRect(400 + p.x * 800, 200 - p.y * 800, 100, 45);
+      for (let j of [-1, 1])
+        g.fillRect(
+          440 + p.x * 800 + j * (70 - 25 * p.grip),
+          240 - p.y * 800,
+          20,
+          84,
+        );
+    },
+  };
+}
+function toast(t) {
+  $("msg").textContent = t;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("msg").textContent = ""), 3100);
+}
+const buttons = (id, t, primary = false) =>
+  '<button id="' +
+  id +
+  '" class="wide ' +
+  (primary ? "primary" : "") +
+  '">' +
+  t +
+  "</button>";
+const pair = (a, b) =>
+  '<div class="pair line"><span>' + a + "</span><b>" + b + "</b></div>";
+function slider(k, name, v, l, h, unit) {
+  return (
+    '<label><div class="pair">' +
+    name +
+    '<output id="o' +
+    k +
+    '">' +
+    v +
+    " " +
+    unit +
+    '</output></div><input type="range" id="' +
+    k +
+    '" min="' +
+    l +
+    '" max="' +
+    h +
+    '" value="' +
+    v +
+    '" aria-label="' +
+    name +
+    '"></label>'
+  );
+}
+const params = [
+  ["mass", "工件质量", 100, 600, "g"],
+  ["mu", "摩擦系数 × 100", 18, 65, ""],
+  ["offset", "上料横向偏差", -25, 25, "mm"],
+  ["limit", "夹持力上限", 8, 24, "N"],
+];
+let raf;
+function pause() {
+  cancelAnimationFrame(raf);
+  playing = false;
+  $("play").textContent = "▶";
+}
+function draw() {
+  const p = fs[frame];
+  view.show(p);
+  $("seek").value = frame;
+  $("clock").textContent = p.t.toFixed(2) + " / 6.00 s";
+  $("sensor").textContent =
+    p.f.toFixed(1) + " N　" + Math.round(p.h * 1000) + " mm";
+  $("reason").innerHTML =
+    frame >= result.i
+      ? '<b class="' +
+        (result.pass ? "green" : "") +
+        '">' +
+        reasons[result.why] +
+        "</b>"
+      : ["接近工件", "闭合手指", "抬升", "水平搬运", "下降", "释放", "撤腕"][
+          [0.85, 1.5, 2.4, 3.9, 4.85, 5.3, 7].findIndex((t) => t > p.t)
+        ];
+  const a = $("timeline"),
+    g = a.getContext("2d"),
+    b = (a.width = a.clientWidth * 2);
+  a.height = 114;
+  g.fillStyle = "#f5f9fd";
+  g.fillRect(0, 0, b, 114);
+  for (let [k, v, col] of [
+    ["f", 24, "#1267ed"],
+    ["h", 0.24, "#dd781a"],
+  ]) {
+    g.beginPath();
+    fs.forEach((o, i) => g.lineTo((b * i) / 300, 107 - (96 * o[k]) / v));
+    g.strokeStyle = col;
+    g.lineWidth = 3;
+    g.stroke();
+  }
+  g.fillStyle = result.pass ? "#149376" : "#ea5725";
+  g.fillRect((b * result.i) / 300, 0, 3, 114);
+  g.fillStyle = "#0c2849";
+  g.fillRect((b * frame) / 300, 0, 4, 114);
+}
+function run() {
+  pause();
+  const env = custom || c,
+    f =
+      active === "label"
+        ? target
+        : predict(active === "next" ? w : baseline, env);
+  fs = execute(env, f);
+  result = judge(fs, env);
+  view.path(fs);
+  $("badge").textContent =
+    { base: "基线 v0", next: "候选 v1", label: "纠错预演" }[active] +
+    "　·　" +
+    f.toFixed(2) +
+    " N" +
+    (custom ? "　/ 复测样本" : "");
+  $("jump").textContent = result.pass ? "查看落点" : "定位首错";
+  draw();
+}
+function go(i) {
+  pause();
+  frame = Math.max(0, Math.min(300, i));
+  draw();
+}
+$("play").onclick = () => {
+  if (playing) return pause();
+  if (frame === 300) frame = 0;
+  playing = true;
+  $("play").textContent = "Ⅱ";
+  let last = performance.now(),
+    at = frame;
+  function tick(t) {
+    if (!playing) return;
+    at += Math.max(0, t - last) * 0.05 * +$("speed").value;
+    last = t;
+    frame = Math.min(300, Math.floor(at));
+    draw();
+    if (frame === 300) pause();
+    else raf = requestAnimationFrame(tick);
+  }
+  raf = requestAnimationFrame(tick);
+};
+$("seek").oninput = (e) => go(+e.target.value);
+$("timeline").onclick = (e) =>
+  go(Math.round((e.offsetX / e.target.clientWidth) * 300));
+$("back").onclick = () => go(frame - 1);
+$("forward").onclick = () => go(frame + 1);
+$("jump").onclick = () => go(result.i);
+Array.from($("cams").children).forEach(
+  (el, i) => (el.onclick = () => view.focus(i)),
+);
+window.addEventListener("resize", draw);
+const stats = (key, t) => {
+  let n = rows.filter((r) => r[key].pass).length;
+  return (
+    pair(t, n + " / " + rows.length) +
+    '<div class="bar"><div style="width:' +
+    (n / rows.length) * 100 +
+    '%"></div></div>'
+  );
+};
+function page(i) {
+  if (worker) {
+    worker.terminate();
+    worker = null;
+  }
+  tab = i;
+  custom = null;
+  active = w && i >= 3 ? "next" : "base";
+  run();
+  $("tabs").innerHTML = names
+    .map(
+      (t, j) =>
+        '<button class="' + (j === i ? "on" : "") + '">' + t + "</button>",
+    )
+    .join("");
+  Array.from($("tabs").children).forEach((b, j) => (b.onclick = () => page(j)));
+  const el = $("details"),
+    btn = buttons;
+  if (!i) {
+    el.innerHTML =
+      "<h2>还原现场条件</h2><p>手动录入现场参数。确认后冻结这一组工况，作为基线与复测的共同起点。</p>" +
+      params.map(([k, n, l, h, u]) => slider(k, n, c[k], l, h, u)).join("") +
+      "<p>更改工况会开启新一轮，清空当前纠错和复测记录。请先导出需保留的快照。</p>" +
+      btn("apply", "确认工况，进入调试台 →", true);
+    for (const [k, n, l, h, u] of params)
+      $(k).oninput = () => ($("o" + k).textContent = $(k).value + " " + u);
+    $("apply").onclick = () => {
+      let nc = Object.fromEntries(params.map(([k]) => [k, +$(k).value]));
+      if (JSON.stringify(c) !== JSON.stringify(nc)) {
+        c = nc;
+        w = null;
+        labels = [];
+        rows = [];
+        real = [];
+      }
+      frame = 50;
+      page(1);
+    };
+  } else if (i === 1) {
+    el.innerHTML =
+      '<h2>从第一次失手开始</h2><div class="note ' +
+      (result.pass ? "" : "warn") +
+      '"><b>' +
+      fs[result.i].t.toFixed(2) +
+      " s　" +
+      reasons[result.why] +
+      "</b><p>" +
+      {
+        over: "减小夹持力，避免压坏工件。",
+        miss: "先修正上料位置。增加力无法解决错位。",
+        off: "请调整落点。当前策略只学习夹持力。",
+        slip: "试着提高夹持力，再看能否保持到释放。",
+        ok: "检查周围工况是否也能通过。",
+      }[result.why] +
+      "</p></div>" +
+      pair("工件质量", c.mass + " g") +
+      pair("摩擦系数", c.mu / 100) +
+      pair("耐压上限", c.limit + " N") +
+      slider("force", "示教夹持力", target, 2, 24, "N") +
+      '<div id="trial"></div>' +
+      btn("try", "预演纠错动作") +
+      btn("add", "记录纠错，进入训练 →", true) +
+      btn("reset", "回看基线");
+    function preview() {
+      active = "label";
+      target = +$("force").value;
+      $("oforce").textContent = target + " N";
+      run();
+      $("trial").textContent = "预演 · " + reasons[result.why];
+      $("add").disabled = !result.pass;
+    }
+    $("force").oninput = preview;
+    $("try").onclick = () => {
+      preview();
+      frame = 0;
+      $("play").click();
+    };
+    $("reset").onclick = () => page(1);
+    $("add").onclick = () => {
+      preview();
+      if (labels.length >= 1000) return toast("已达到本轮样本上限");
+      if (!result.pass) return toast("预演未通过，请调整工况或夹持力");
+      labels.push({ mass: c.mass, force: target });
+      w = null;
+      rows = [];
+      real = [];
+      page(2);
+    };
+  } else if (i === 2) {
+    el.innerHTML =
+      "<h2>用纠错样本更新策略</h2><p>在本机 Worker 中拟合质量到夹持力的线性策略。只运行内置代码，关闭页面即停止。</p>" +
+      pair("父版本", "v0 · [8.5, 2]") +
+      pair("纠错样本", labels.length + " 条") +
+      pair("拟合方式", "岭回归 · λ 0.08") +
+      '<div class="note">' +
+      (labels.length
+        ? labels
+            .slice(-4)
+            .map((a) => a.mass + " g　→　" + a.force + " N")
+            .join("<br>")
+        : "请在调试台记录一条纠错。") +
+      "</div>" +
+      btn("train", "训练并运行 48 组配对复测", true) +
+      btn("more", "返回调试台") +
+      "<p>每次从基线重新拟合全部样本。复测仅用于开发，不能代替独立盲测。</p>";
+    $("train").disabled = !labels.length;
+    $("more").onclick = () => page(1);
+    $("train").onclick = () => {
+      try {
+        worker = new Worker(
+          URL.createObjectURL(
+            new Blob([WORKER_CODE], { type: "text/javascript" }),
+          ),
+        );
+        worker.onmessage = (e) => {
+          w = e.data.w;
+          rows = e.data.rows;
+          frame = 180;
+          page(3);
+        };
+        worker.onerror = () => {
+          page(2);
+          toast("Worker 启动失败，请使用本地 HTTP 服务");
+        };
+        worker.postMessage({ c, labels });
+        $("train").disabled = true;
+      } catch {
+        toast("当前浏览器不支持本地 Worker");
+      }
+    };
+  } else if (!w) {
+    el.innerHTML =
+      "<h2>尚未生成候选策略</h2><p>先记录一次纠错动作并训练，才能比较两个版本。</p>" +
+      btn("start", "继续实验 →", true);
+    $("start").onclick = () => page(labels.length ? 2 : 1);
+  } else if (i === 3) {
+    const count = (a, b) =>
+      rows.filter((r) => r.base.pass === a && r.next.pass === b).length;
+    el.innerHTML =
+      "<h2>同一工况，两版策略</h2>" +
+      stats("base", "基线 v0") +
+      stats("next", "候选 v1") +
+      pair("修复 / 退化", count(false, true) + " / " + count(true, false)) +
+      pair("候选参数", w.map((x) => x.toFixed(3)).join(" , ")) +
+      '<p>4 档质量 × 4 档摩擦 × 3 个偏移。选择任一工况，切换版本查看相同时间点。</p><select style="width:100%" id="case">' +
+      rows
+        .map(
+          ({ env, next }, j) =>
+            '<option value="' +
+            j +
+            '">#' +
+            (j + 1) +
+            "　" +
+            env.mass +
+            "g / μ " +
+            env.mu / 100 +
+            " / " +
+            env.offset +
+            "mm · " +
+            reasons[next.why] +
+            "</option>",
+        )
+        .join("") +
+      '</select><div class="row"><button class="wide" id="v0">基线 v0</button><button class="wide" id="v1">候选 v1</button></div>' +
+      btn("real", "录入实机复测 →", true);
+    function replay(a) {
+      custom = rows[+$("case").value].env;
+      active = a;
+      run();
+      $("v0").classList.toggle("on", a === "base");
+      $("v1").classList.toggle("on", a === "next");
+    }
+    $("case").onchange = () => replay(active);
+    $("v0").onclick = () => replay("base");
+    $("v1").onclick = () => replay("next");
+    $("real").onclick = () => page(4);
+    replay("next");
+  } else {
+    el.innerHTML =
+      '<h2>实机复测记录</h2><p>左侧仍是仿真。仅录入同工况、同版本的外部复测，不向设备下发指令。每行填写工况号、版本、结果，例 1,v1,pass。结果可填 pass、fail、assist。</p><textarea aria-label="实机记录" id="csv"></textarea>' +
+      btn("record", "校验并保存记录", true) +
+      '<div id="counts"></div>';
+    $("csv").value = real.join("\n");
+    function count() {
+      $("counts").innerHTML = ["v0", "v1"]
+        .map((k) => {
+          const a = real.filter((l) => l.includes("," + k + ","));
+          return (
+            pair(
+              k + " 自主通过 / 总数",
+              a.length
+                ? a.filter((l) => l.endsWith("pass")).length + " / " + a.length
+                : "未实测",
+            ) + pair("人工介入", a.filter((l) => l.endsWith("assist")).length)
+          );
+        })
+        .join("");
+    }
+    count();
+    $("record").onclick = () => {
+      try {
+        real = validate($("csv").value.trim().split(/\r?\n/).filter(Boolean));
+        count();
+        toast("已保存在本次会话，请导出快照留存");
+      } catch {
+        toast("请检查工况号 1–48、版本、结果或重复项");
+      }
+    };
+  }
+}
+function validate(a) {
+  if (
+    !Array.isArray(a) ||
+    a.some(
+      (l) =>
+        typeof l !== "string" ||
+        !/^([1-9]|[1-3]\d|4[0-8]),v[01],(pass|fail|assist)$/.test(l),
+    ) ||
+    new Set(a.map((l) => l.split(",").slice(0, 2).join())).size !== a.length
+  )
+    throw Error();
+  return a;
+}
+$("save").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        JSON.stringify({
+          schema: "lab.1",
+          c,
+          labels,
+          w,
+          rows,
+          real,
+          frame,
+          tab,
+          target,
+          active,
+          custom,
+          frames: fs,
+        }),
+      ],
+      { type: "application/json" },
+    ),
+  );
+  a.download = "transfer-lab.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+$("open").onclick = () => $("file").click();
+$("file").onchange = async (e) => {
+  try {
+    const file = e.target.files[0];
+    if (file.size > 2e6) throw Error();
+    const a = JSON.parse(await file.text()),
+      check = (v, l, h) => Number.isInteger(v) && v >= l && v <= h;
+    if (
+      a.schema !== "lab.1" ||
+      !params.every(([k, n, l, h]) => check(a.c[k], l, h)) ||
+      !check(a.frame, 0, 300) ||
+      !check(a.target, 2, 24) ||
+      !check(a.tab, 0, 4) ||
+      !Array.isArray(a.labels) ||
+      a.labels.length > 1000 ||
+      a.labels.some(
+        (l) =>
+          l.mass !== a.c.mass ||
+          !check(l.force, 2, 24) ||
+          !judge(execute(a.c, l.force), a.c).pass,
+      ) ||
+      (a.w &&
+        (!a.labels.length ||
+          JSON.stringify(fit(a.labels)) !== JSON.stringify(a.w))) ||
+      (!a.w && a.real.length)
+    )
+      throw Error();
+    real = validate(a.real);
+    c = a.c;
+    labels = a.labels;
+    w = a.w;
+    target = a.target;
+    rows = w ? compare(c, w) : [];
+    frame = a.frame;
+    page(a.tab);
+    if (a.tab === 1 && a.active === "label")
+      $("force").dispatchEvent(new Event("input"));
+    if (a.tab === 3 && w) {
+      $("case").selectedIndex = Math.max(
+        0,
+        rows.findIndex(
+          (r) => JSON.stringify(r.env) === JSON.stringify(a.custom),
+        ),
+      );
+      $(a.active === "base" ? "v0" : "v1").click();
+    }
+    toast("已按参数重新计算");
+  } catch {
+    toast("快照格式或策略不匹配");
+  } finally {
+    e.target.value = "";
+  }
+};
+page(1);
+
+const { hold, release } = proof.results;
+$("proof").innerHTML =
+  "<summary>独立复核　/　N1 Grip–01　·　MuJoCo " +
+  proof.engine +
+  "　·　查看脚本实跑记录</summary><p>这两条记录来自另一个公开工位。右手预夹 60 g 工件，按时钟控制 14 个执行器，记录封存后再由独立裁判回放。上方沙盒不参与判分。</p>" +
+  pair("提前释放 · 失败", release.marks_ms.loss + " ms 失去夹持") +
+  pair("保持夹持 · 通过", hold.marks_ms.hold + " ms 达到持稳") +
+  "<p>两条脚本均在 " +
+  hold.marks_ms.lift +
+  " ms 达到抬升要求。仅用于回归检查。在项目根目录复跑</p><code>uv run --frozen python -m studio.verify_grip</code>";
