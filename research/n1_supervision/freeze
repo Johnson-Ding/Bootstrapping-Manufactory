@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+shasum -a 256 *.py best.pt N1.zip SKILL.md source.json run freeze >SHA256SUMS
