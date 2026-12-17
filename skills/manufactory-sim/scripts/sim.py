@@ -211,6 +211,10 @@ def main():
         from episode import main as episode_main
 
         return episode_main(sys.argv[2:])
+    if sys.argv[1:2] == ["tooling"]:
+        from tooling import main as tooling_main
+
+        return tooling_main(sys.argv[2:])
     if sys.argv[1:2] == ["line"]:
         from line import main as line_main
 

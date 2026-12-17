@@ -73,4 +73,4 @@ for side,direction in [('right',-1),('left',1)]:
         add(sensors,'touch',name=key,site=key)
 add(add(root,'keyframe'),'key',name='home',ctrl=' '.join(['0']*len(motors)),qpos=' '.join(['0']*len(motors)))
 ET.indent(root)
-ET.ElementTree(root).write(Path(__file__).with_name('scene.xml'))
+Path(__file__).with_name('scene.xml').write_bytes(ET.tostring(root))
