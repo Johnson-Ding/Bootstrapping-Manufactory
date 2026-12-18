@@ -278,7 +278,7 @@ function launch(source) {
     c: source.c,
     labels: [...source.labels],
     target: source.target,
-    real: [],
+    real: [...(source.real || [])],
     rows: [],
     status: "运行中",
     rev: ++rev,
@@ -305,6 +305,11 @@ function launch(source) {
         j.worker = null;
         j.status = "已完成";
         j.w = fit(j.labels);
+        if (j.rev === rev) {
+          w = j.w;
+          rows = j.rows;
+          toast("训练完成，可进入配对复测");
+        }
         if (j.rev === rev && tab === 2 && !rigMode && !$("options").open) {
           w = j.w;
           rows = j.rows;
@@ -532,6 +537,18 @@ function page(i) {
   }
   config();
   tab = i;
+  $("stepInfo").textContent =
+    names[i] +
+    "　·　" +
+    [
+      "调整参数并确认，建立一组新工况。",
+      "定位首错，修改夹持力并记录纠错。",
+      "训练使用本机浏览器。进程栏可暂停或取消复测。",
+      w
+        ? "切换策略，比较同一时刻的表现。"
+        : "先完成一次训练，再比较基线与候选。",
+      "选择工况，记录设备实测结果。页面只回放仿真，不控制设备。",
+    ][i];
   custom = null;
   active = w && i >= 3 ? "next" : "base";
   run();
@@ -541,7 +558,13 @@ function page(i) {
         '<button class="' + (j === i ? "on" : "") + '">' + t + "</button>",
     )
     .join("");
-  Array.from($("tabs").children).forEach((b, j) => (b.onclick = () => page(j)));
+  Array.from($("tabs").children).forEach(
+    (b, j) =>
+      (b.onclick = () => {
+        page(j);
+        if (innerWidth <= 850) $("details").scrollIntoView({ block: "start" });
+      }),
+  );
   const el = $("details"),
     btn = buttons;
   if (!i) {
@@ -621,10 +644,11 @@ function page(i) {
       if (labels.length >= 1000) return toast("已达到本轮样本上限");
       if (!result.pass) return toast("预演未通过，请调整工况或夹持力");
       rev++;
+      if (w) archive();
       labels.push({ mass: c.mass, force: target });
       w = null;
       rows = [];
-      real = [];
+      real = real.filter((l) => l.includes(",v0,"));
       page(2);
     };
   } else if (i === 2) {
@@ -647,10 +671,15 @@ function page(i) {
     $("train").disabled = !labels.length;
     $("more").onclick = () => page(1);
     $("train").onclick = () => {
-      launch({ c, labels, target: labels.at(-1).force });
+      launch({
+        c,
+        labels,
+        real: real.filter((l) => l.includes(",v0,")),
+        target: labels.at(-1).force,
+      });
       $("train").disabled = true;
     };
-  } else if (!w) {
+  } else if (i === 3 && !w) {
     el.innerHTML =
       "<h2>尚未生成候选策略</h2><p>先记录一次纠错动作并训练，才能比较两个版本。</p>" +
       btn("start", "继续实验 →", true);
@@ -695,39 +724,104 @@ function page(i) {
     $("case").onchange = () => replay(active);
     $("v0").onclick = () => replay("base");
     $("v1").onclick = () => replay("next");
-    $("real").onclick = () => page(4);
+    $("real").onclick = () => {
+      const n = $("case").value;
+      page(4);
+      $("realcase").value = n;
+      $("realcase").onchange();
+    };
     replay("next");
   } else {
+    const cases = w ? rows : compare(c, baseline);
     el.innerHTML =
-      '<h2>实机复测记录</h2><p>左侧仍是仿真。仅录入同工况、同版本的外部复测，不向设备下发指令。每行填写工况号、版本、结果，例 1,v1,pass。结果可填 pass、fail、assist。</p><textarea aria-label="实机记录" id="csv"></textarea>' +
-      btn("record", "校验并保存记录", true) +
-      '<div id="counts"></div>';
-    $("csv").value = real.join("\n");
-    function count() {
-      $("counts").innerHTML = ["v0", "v1"]
-        .map((k) => {
-          const a = real.filter((l) => l.includes("," + k + ","));
-          return (
-            pair(
-              k + " 自主通过 / 总数",
-              a.length
-                ? a.filter((l) => l.endsWith("pass")).length + " / " + a.length
-                : "未实测",
-            ) + pair("人工介入", a.filter((l) => l.endsWith("assist")).length)
-          );
-        })
-        .join("");
+      "<h2>实机复测</h2><p>" +
+      (w
+        ? "对照仿真结果，登记同一工况的实机表现。"
+        : "可以先记录基线。完成训练后可选择候选策略。") +
+      '</p><label>复测工况<select id="realcase">' +
+      cases
+        .map(
+          ({ env }, j) =>
+            '<option value="' +
+            j +
+            '">#' +
+            (j + 1) +
+            "　" +
+            env.mass +
+            " g · μ " +
+            env.mu / 100 +
+            " · " +
+            env.offset +
+            " mm</option>",
+        )
+        .join("") +
+      '</select></label><label>策略版本<select id="version"><option value="v0">基线 v0</option>' +
+      (w ? '<option selected value="v1">候选 v1</option>' : "") +
+      '</select></label><div class="note" id="simstate"></div><b>实机结果</b><div id="outcomes"><button id="pass">自主通过</button><button id="fail">失败</button><button id="assist">人工介入</button></div><div id="counts" role="status"></div><details><summary>批量录入 CSV</summary><p>每行填写工况号、版本和结果，例如 1,v0,pass。结果可填 pass、fail、assist。导入会替换当前清单。</p><textarea aria-label="实机记录" id="csv"></textarea>' +
+      btn("record", "校验并替换") +
+      "</details>" +
+      btn("exportReal", "导出本轮快照") +
+      (w ? "" : btn("toTrain", "前往训练 →", true));
+    const outcomes = { pass: "自主通过", fail: "失败", assist: "人工介入" };
+    function update() {
+      const idx = +$("realcase").value,
+        v = $("version").value,
+        r = cases[idx],
+        key = idx + 1 + "," + v + ",";
+      custom = r.env;
+      active = v === "v0" ? "base" : "next";
+      run();
+      $("simstate").textContent = "仿真判定 · " + reasons[r[active].why];
+      const current = real.find((l) => l.startsWith(key))?.split(",")[2];
+      for (const [id, n] of Object.entries(outcomes)) {
+        $(id).classList.toggle("on", id === current);
+        $(id).onclick = () => {
+          real = real.filter((l) => !l.startsWith(key));
+          if (current !== id) real.push(key + id);
+          update();
+          toast(current === id ? "已撤销" : "已登记 · " + n);
+        };
+      }
+      $("counts").innerHTML =
+        "<small>" +
+        (current
+          ? "已登记，重复点击可撤销。"
+          : "尚未登记，点击结果即可记录。") +
+        "关闭前请保存快照。</small>" +
+        (w ? ["v0", "v1"] : ["v0"])
+          .map((k) => {
+            const a = real.filter((l) => l.includes("," + k + ","));
+            return (
+              pair(
+                k + " 自主通过 / 总数",
+                a.length
+                  ? a.filter((l) => l.endsWith("pass")).length +
+                      " / " +
+                      a.length
+                  : "未实测",
+              ) + pair("人工介入", a.filter((l) => l.endsWith("assist")).length)
+            );
+          })
+          .join("");
+      $("csv").value = real.join("\n");
     }
-    count();
+    $("version").onchange = $("realcase").onchange = update;
+    $("exportReal").onclick = () => $("save").click();
+    if (!w) $("toTrain").onclick = () => page(labels.length ? 2 : 1);
     $("record").onclick = () => {
       try {
-        real = validate($("csv").value.trim().split(/\r?\n/).filter(Boolean));
-        count();
-        toast("已保存在本次会话，请导出快照留存");
+        const a = validate(
+          $("csv").value.trim().split(/\r?\n/).filter(Boolean),
+        );
+        if (!w && a.some((l) => l.includes(",v1,"))) throw Error();
+        real = a;
+        update();
+        toast("已替换复测记录");
       } catch {
-        toast("请检查工况号 1–48、版本、结果或重复项");
+        toast("工况号、策略或结果有误，或同一工况重复");
       }
     };
+    update();
   }
 }
 function validate(a) {
@@ -743,28 +837,26 @@ function validate(a) {
     throw Error();
   return a;
 }
+function snapshot() {
+  return {
+    schema: "lab.2",
+    c,
+    labels,
+    w,
+    rows,
+    real,
+    frame,
+    tab,
+    target,
+    active,
+    custom,
+    frames: fs,
+  };
+}
 $("save").onclick = () => {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(
-    new Blob(
-      [
-        JSON.stringify({
-          schema: "lab.2",
-          c,
-          labels,
-          w,
-          rows,
-          real,
-          frame,
-          tab,
-          target,
-          active,
-          custom,
-          frames: fs,
-        }),
-      ],
-      { type: "application/json" },
-    ),
+    new Blob([JSON.stringify(snapshot())], { type: "application/json" }),
   );
   a.download = "transfer-lab.json";
   a.click();
@@ -800,7 +892,7 @@ $("file").onchange = async (e) => {
       (a.w &&
         (!a.labels.length ||
           JSON.stringify(fit(a.labels)) !== JSON.stringify(a.w))) ||
-      (!a.w && a.real.length)
+      (!a.w && a.real.some((l) => l.includes(",v1,")))
     )
       throw Error();
     validate(a.real);
@@ -816,6 +908,16 @@ $("file").onchange = async (e) => {
     page(a.tab);
     if (a.tab === 1 && a.active === "label")
       $("force").dispatchEvent(new Event("input"));
+    if (a.tab === 4) {
+      $("realcase").selectedIndex = Math.max(
+        0,
+        (w ? rows : compare(c, baseline)).findIndex(
+          (r) => JSON.stringify(r.env) === JSON.stringify(a.custom),
+        ),
+      );
+      $("version").value = w && a.active === "next" ? "v1" : "v0";
+      $("version").onchange();
+    }
     if (a.tab === 3 && w) {
       $("case").selectedIndex = Math.max(
         0,
@@ -846,3 +948,76 @@ $("proof").innerHTML =
   " ms 达到抬升要求。仅用于回归检查。在项目根目录复跑</p><code>uv run --frozen python -m studio.verify_grip</code>";
 
 paint();
+
+if (document.querySelector('meta[name="studio-local"]')) {
+  $("resources").hidden = false;
+  $("location").textContent = "本机 HTTP";
+  const notice = (t) => ($("notice").textContent = t);
+  async function api(path, body) {
+    const r = await fetch(
+      "/api/" + path,
+      path === "status"
+        ? {}
+        : {
+            method: "POST",
+            headers: { "X-Studio": "1" },
+            body: body && JSON.stringify(body),
+          },
+    );
+    if (!r.ok)
+      throw Error(
+        r.status === 409
+          ? "复核正在运行"
+          : "操作失败，请检查本机服务与 Python 依赖",
+      );
+    return r.json();
+  }
+  api("status")
+    .then((info) => {
+      $("host").textContent =
+        "Python " + info.python + " · " + (info.full ? "MuJoCo" : "Skill");
+      $("compute").textContent = info.full
+        ? "本机复跑 N1 正反例"
+        : "本机合成轨迹判分";
+    })
+    .catch((e) => notice(e.message));
+  $("compute").onclick = async () => {
+    const b = $("compute");
+    b.disabled = true;
+    notice("正在运行本机复核，当前训练不受影响…");
+    try {
+      const r = await api("check");
+      notice(
+        r.results
+          ? "N1 · 保持夹持通过，提前松手失败 · " +
+              r.results.release.marks_ms.loss +
+              " ms 失持"
+          : "合成判分完成 · " + JSON.stringify(r),
+      );
+    } catch (e) {
+      notice(e.message);
+    } finally {
+      b.disabled = false;
+    }
+  };
+  $("persist").onclick = async () => {
+    try {
+      await api("save", snapshot());
+      notice("当前实验已保存至 ~/.manufactory/studio/latest.json");
+    } catch (e) {
+      notice(e.message);
+    }
+  };
+  $("recover").onclick = async () => {
+    try {
+      const a = await api("load");
+      if (!a) return notice("尚无本机快照");
+      await $("file").onchange({
+        target: { files: [new File([JSON.stringify(a)], "local.json")] },
+      });
+      notice($("msg").textContent);
+    } catch (e) {
+      notice(e.message);
+    }
+  };
+}

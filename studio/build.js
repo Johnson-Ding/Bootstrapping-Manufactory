@@ -21,9 +21,10 @@ fs.writeFileSync(
       "</html>",
       () =>
         "<script>" +
-        code.replaceAll("</script", "<\\/script") +
+        code.replace(/[ \t]+$/gm,"").replaceAll("</script", "<\\/script") +
         "</script><!--" +
         fs.readFileSync("node_modules/three/LICENSE", "utf8") +
         "--></html>",
     ),
 );
+fs.copyFileSync("Studio.html", "../skills/manufactory-sim/scripts/Studio.html");

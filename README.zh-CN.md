@@ -14,6 +14,8 @@
 
 *工位仿真示意重建，由 Blender Cycles 离线渲染。通用设备和打印件单独建模，与下方可运行示例和监督实验的模型不同。*
 
+**本机 Studio**　安装 uv 后，在完整仓库根目录运行 `uv run --frozen python skills/manufactory-sim/scripts/studio.py`。浏览器会打开本机调试台，可保存实验并复跑 MuJoCo 正反例。也可以直接让 Agent「用 manufactory-sim 打开本机 Studio」。[操作说明](studio/README.md)
+
 ## 01 · 部署工厂仿真环境
 
 ### 怎么下载

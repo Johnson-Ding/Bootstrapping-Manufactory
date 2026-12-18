@@ -1,9 +1,14 @@
 ---
 name: manufactory-sim
-description: Build and review editable MuJoCo manufacturing workcells from measurements or media, configure equipment and tasks, run approved scripted trials, and independently score evidence. Use for 工位仿真、设备接入、任务验收, 自举manufactory (Manufactory-Sim) summary checks or local System 0 trajectory tuning.
+description: Launch local HTTP Studio (本地调试台、Sim2Real 实机复测、训练管理). Build and review editable MuJoCo manufacturing workcells from measurements or media, configure equipment and tasks, run approved scripted trials, and independently score evidence. Use for 工位仿真、设备接入、任务验收, 自举manufactory (Manufactory-Sim) summary checks or local System 0 trajectory tuning.
 ---
 
 # Manufactory Skills
+
+## Local Studio
+When asked to open Studio, start the bundled scripts/studio.py in a long-lived terminal with Python 3.12. Prefer the full project when present, from its root run `uv run --frozen python skills/manufactory-sim/scripts/studio.py --no-browser`. From a standalone installation run `python3 scripts/studio.py --no-browser` relative to this SKILL.md. If busy use --port 0. Verify /api/status at the printed loopback address, open the root URL for the user and return it. Stop just that server on request. Never expose it publicly.
+Full checkout supports the MuJoCo Grip-01 pair. Standalone supports synthetic replay scoring with NumPy from scripts/requirements.txt. Run only on request. Sim2Real records external results, never sends device commands. Use the top bar to persist the current experiment to ~/.manufactory/studio/latest.json before closing. This replaces the previous save. Export JSON for named copies. Workers are session-only.
+
 
 **Before modeling a real scene**, follow [scene investigation and user confirmation](references/discovery.md). Examine the full cycle, variant changes, manual interventions and release conditions. Use [robot fit and deployment cases](references/robot-fit.md) to screen the limiting motion, travel, support, changeover and human access. Compare the current process, a simple baseline and an alternative. Report why each fits, what rules it out and time per good part including changeovers. A high SKU count alone does not justify dual arms or a humanoid. Resolve both brief and fit questions before confirmation. Show evidence, uncertainties, proposed scope and acceptance. Resolve blockers and wait for explicit user confirmation before drafting. Reconfirm material changes. This does not authorize a run. Skip for built-in demos and unchanged replays.
 

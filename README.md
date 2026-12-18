@@ -14,6 +14,8 @@ From real-world settings to virtual worlds. From simulation to autonomous manufa
 
 *Illustrative workcell reconstruction rendered offline in Blender Cycles. The generic equipment and printed part were modeled separately from the runnable demo and the supervised case.*
 
+**Local Studio**　From the full checkout with uv installed, run `uv run --frozen python skills/manufactory-sim/scripts/studio.py` to open the loopback UI, save experiments and rerun the MuJoCo checks. Or ask your agent to open local Studio with manufactory-sim. [Guide](studio/README.md)
+
 ## 01 · Deploy a factory environment
 
 ### Download and install
