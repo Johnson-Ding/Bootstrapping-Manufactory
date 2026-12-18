@@ -1,3 +1,7 @@
+const template = HTML_TEMPLATE.replace(
+  "</html>",
+  () => "<script>" + document.currentScript.textContent + "</script></html>",
+);
 import { scene } from "./scene.js";
 import {
   baseline,
@@ -565,6 +569,16 @@ function page(i) {
         if (innerWidth <= 850) $("details").scrollIntoView({ block: "start" });
       }),
   );
+  const extra = (k, title, where) => {
+    const b = document.createElement("button");
+    b.textContent = title;
+    b.id = k;
+    b.onclick = () => feature(k, title);
+    $("tabs").insertBefore(b, where);
+  };
+  extra("standard", "数据标准", $("tabs").firstChild);
+  extra("cases", "测试用例", $("tabs").children[4]);
+  extra("deploy", "部署", null);
   const el = $("details"),
     btn = buttons;
   if (!i) {
@@ -950,6 +964,7 @@ $("proof").innerHTML =
 paint();
 
 if (document.querySelector('meta[name="studio-local"]')) {
+  $("skillDownload").hidden = false;
   $("resources").hidden = false;
   $("location").textContent = "本机 HTTP";
   const notice = (t) => ($("notice").textContent = t);
@@ -1020,4 +1035,114 @@ if (document.querySelector('meta[name="studio-local"]')) {
       notice(e.message);
     }
   };
+}
+
+$("closeFeature").onclick = () => $("feature").close();
+function feature(k, title) {
+  pause();
+  const el = $("bodyFeature"),
+    dlg = $("feature");
+  $("headingFeature").textContent = title;
+  const act = (text, fn, main = false) => {
+    const b = document.createElement("button");
+    b.className = "wide" + (main ? " primary" : "");
+    b.textContent = text;
+    b.onclick = () => {
+      dlg.close();
+      fn();
+    };
+    el.append(b);
+  };
+  if (k === "standard") {
+    el.innerHTML =
+      "<small>MANUFACTORY / lab.2</small><p>当前工位的快照格式。载入时校验工况与示教，重新计算策略和仿真结果。</p>" +
+      pair("硬件 c", model(c)) +
+      pair("工况 mass / mu / offset / limit", "g · 摩擦系数 × 100 · mm · N") +
+      pair("示教 labels", labels.length + " 条 · mass / force") +
+      pair("策略 w", w ? "候选 · 两个系数" : "基线") +
+      pair("轨迹 frames", "301 帧 · 50 Hz · s / m / N") +
+      pair("实机 real", real.length + " 条 · 工况,版本,结果") +
+      "<p>实机结果为外部登记。快照包含当前实验数据，请按需分享。</p>";
+    act("导出当前数据 JSON", () => $("save").click(), true);
+    act("载入并校验 JSON", () => $("open").click());
+  } else if (k === "cases") {
+    el.innerHTML =
+      "<p>按任务选择测试。公开工位脚本和移载开发集分别判分。</p>" +
+      pair("N1 · 提前松手", "1184 ms 失持") +
+      pair("N1 · 保持夹持", "1499 ms 持稳");
+    if (view.replay)
+      for (const [name, id] of [
+        ["查看失持关键帧", "loss"],
+        ["查看持稳关键帧", "held"],
+      ])
+        act(name, () => {
+          if (!rigMode) $("inspect").click();
+          $(id).click();
+          $("viewport").scrollIntoView({ block: "center" });
+        });
+    if (!$("resources").hidden)
+      act(
+        $("compute").textContent,
+        () => {
+          $("compute").click();
+          $("resources").scrollIntoView({ block: "center" });
+        },
+        true,
+      );
+    el.insertAdjacentHTML(
+      "beforeend",
+      "<p>工件移载 · 4 档质量 × 4 档摩擦 × 3 个偏移，共 48 组。</p>",
+    );
+    act(
+      w
+        ? "查看配对结果"
+        : labels.length
+          ? "进入沙盒训练"
+          : "先在调试台记录纠错",
+      () => page(w ? 3 : labels.length ? 2 : 1),
+    );
+  } else {
+    el.innerHTML =
+      "<small>LOCAL / SIMULATION</small><p>生成可独立打开的 HTML。启动时自动加载当前硬件、工况和策略，只在本机浏览器运行。</p>" +
+      pair("配置", model(c)) +
+      pair("策略", w ? "候选 v1" : "基线 v0") +
+      pair("内含示教", labels.length + " 条") +
+      '<div class="note">不包含实机记录和进程历史。部署目标是本地仿真，不向设备发送指令。</div>';
+    act("导出本地部署包 HTML", makeDeployment, true);
+    act("进入 Sim2Real 登记实测", () => page(4));
+  }
+  dlg.showModal();
+}
+function makeDeployment() {
+  const cfg = {
+    ...snapshot(),
+    real: [],
+    tab: w ? 3 : 1,
+    active: w ? "next" : "base",
+    custom: null,
+    frame: 56,
+    frames: [],
+    rows: [],
+  };
+  const html = template.replace(
+    "<head>",
+    () =>
+      '<head><meta name="studio-deployment" content="' +
+      encodeURIComponent(JSON.stringify(cfg)) +
+      '">',
+  );
+  const a = document.createElement("a");
+  a.download = "Manufactory-local.html";
+  a.href = URL.createObjectURL(
+    new Blob([html], { type: "text/html;charset=utf-8" }),
+  );
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const deployment = document.querySelector('meta[name="studio-deployment"]');
+if (deployment) {
+  const raw = decodeURIComponent(deployment.content);
+  deployment.remove();
+  $("file").onchange({ target: { files: [new File([raw], "deploy.json")] } });
+  $("location").textContent = "本地部署";
 }

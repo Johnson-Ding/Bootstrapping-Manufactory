@@ -1,5 +1,7 @@
 """Loopback-only Studio. No shell, file browser, arbitrary imports or robot commands."""
 import argparse
+import io
+import zipfile
 import json
 import os
 from pathlib import Path
@@ -15,6 +17,68 @@ ROOT = HERE.parents[2]
 FULL = (ROOT / "studio/verify_grip.py").is_file() and (ROOT / "research/n1_public/grip.py").is_file()
 HTML = ROOT / "studio/Studio.html" if FULL else HERE / "Studio.html"
 LOCK = threading.Lock()
+
+
+# Keep downloads limited to the distribution manifest even in an installed skill.
+FILES = """LICENSE
+SKILL.md
+agents/openai.yaml
+assets/review.html
+examples/assembly02/expected.json
+examples/assembly02/measurements.json
+examples/line/axis.json
+examples/line/gauge.json
+examples/line/layout.json
+examples/line/miss.json
+examples/line/none.json
+examples/line/pass.json
+examples/workcell/brief.md
+examples/workcell/scene.xml
+examples/workcell/spec.json
+references/authoring.md
+references/case-format.md
+references/discovery.md
+references/embodied-harness.md
+references/episodes.md
+references/experiments.md
+references/indexing.md
+references/inspection.md
+references/multi-sku.json
+references/robot-fit.md
+references/system0.md
+scripts/Studio.html
+scripts/demo.py
+scripts/discovery.py
+scripts/episode.py
+scripts/grasp.py
+scripts/harness.py
+scripts/illustrate.py
+scripts/inspection.py
+scripts/intake.py
+scripts/judge.py
+scripts/line.py
+scripts/line_model.py
+scripts/physics.py
+scripts/preview_still.py
+scripts/requirements.txt
+scripts/robot_fit.py
+scripts/sim.py
+scripts/studio.py""".splitlines()
+
+
+def bundle():
+    if FULL:
+        return (ROOT / "downloads/manufactory-sim.zip").read_bytes()
+    out = io.BytesIO()
+    base = HERE.parent
+    with zipfile.ZipFile(out, "w") as z:
+        for name in FILES:
+            path = base / name
+            if path.resolve() != path:
+                raise ValueError("Unexpected link")
+            z.writestr(zipfile.ZipInfo("manufactory-sim/" + name),
+                       path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED)
+    return out.getvalue()
 
 
 def check():
@@ -48,6 +112,18 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply({}, 403)
         if self.path == "/":
             return self.reply(HTML.read_bytes().replace(b"<head>", b'<head><meta name="studio-local" content="1">', 1))
+        if self.path == "/manufactory-sim.zip":
+            try:
+                data = bundle()
+            except (OSError, ValueError):
+                return self.reply({}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Disposition", 'attachment; filename="manufactory-sim.zip"')
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return self.wfile.write(data)
         if self.path == "/api/status":
             return self.reply(dict(full=FULL, python=sys.version.split()[0]))
         self.reply({}, 404)

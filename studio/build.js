@@ -11,6 +11,16 @@ const js = async (file, define = {}) =>
     })
   ).outputFiles[0].text;
 const code = await js("app", {
+  HTML_TEMPLATE: JSON.stringify(
+    fs
+      .readFileSync("index.html", "utf8")
+      .replace(
+        "</html>",
+        "<!--" +
+          fs.readFileSync("node_modules/three/LICENSE", "utf8") +
+          "--></html>",
+      ),
+  ),
   WORKER_CODE: JSON.stringify(await js("worker")),
 });
 fs.writeFileSync(
@@ -21,7 +31,7 @@ fs.writeFileSync(
       "</html>",
       () =>
         "<script>" +
-        code.replace(/[ \t]+$/gm,"").replaceAll("</script", "<\\/script") +
+        code.replace(/[ \t]+$/gm, "").replaceAll("</script", "<\\/script") +
         "</script><!--" +
         fs.readFileSync("node_modules/three/LICENSE", "utf8") +
         "--></html>",
