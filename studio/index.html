@@ -504,10 +504,61 @@
           font-size: 13px;
         }
       }
+      #homeLink {
+        color: inherit;
+        text-decoration: none;
+      }
+      #homeLink:hover {
+        color: var(--b);
+      }
+      #training {
+        cursor: pointer;
+        text-decoration: none;
+        color: white;
+        background: var(--b);
+        border-radius: 7px;
+        padding: 8px 13px;
+        font-weight: 600;
+      }
+      header #skillDownload {
+        color: var(--b);
+        background: #edf5ff;
+      }
+      #bodyFeature input {
+        display: block;
+        padding: 10px;
+        border: 1px solid var(--l);
+        border-radius: 6px;
+        width: 100%;
+        cursor: text;
+        margin-top: 5px;
+      }
+      #contactFeedback {
+        display: block;
+        margin: 10px 0;
+        color: #155699;
+      }
+      @media (max-width: 760px) {
+        header #training {
+          font-size: 13px;
+        }
+        header #skillDownload {
+          margin-left: 0;
+        }
+        header #save {
+          margin-right: auto;
+        }
+      }
     </style>
   </head>
   <header>
-    <strong><i></i>Real2Sim-Manufactory</strong
+    <strong
+      ><a
+        id="homeLink"
+        title="返回 Real2Sim 主页"
+        href="https://johnson-ding.github.io/manufactory-site/"
+        ><i></i>Real2Sim-Manufactory</a
+      ></strong
     ><span class="mono mobileHide">/　STUDIO</span
     ><span class="push mono mobileHide"
       ><span class="dot">●</span> <span id="location">浏览器体验</span></span
@@ -518,6 +569,8 @@
       download="manufactory-sim.zip"
       hidden
       >下载 Skills ↓</a
+    ><a id="training" download="manufactory-training.zip"
+      >下载 Training Skill ↓</a
     ><input type="file" id="file" accept=".json" hidden />
   </header>
   <dialog id="feature">

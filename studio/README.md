@@ -41,3 +41,7 @@ Each Worker fits once then evaluates 48 paired conditions. Progress and pause op
 从仓库根目录执行 `uv run --frozen python skills/manufactory-sim/scripts/studio.py`。默认仅监听 127.0.0.1:8765。端口冲突可加 --port 0 自动选取。按 Ctrl+C 停止。仅运行可信项目副本。
 
 完整工程可复跑独立 N1 正反例。仅安装 Skill 时在技能目录运行 `python3 scripts/studio.py`，安装 NumPy 后可运行合成轨迹判分。页面上的训练在浏览器 Worker 内进行。Sim2Real 支持逐项记录或批量导入，数据来自用户。保存到本机覆盖 ~/.manufactory/studio/latest.json，恢复时重算当前实验。任务队列、暂停进度不随快照保存。浏览器体验版不能访问此服务。
+
+## Training Skill
+
+Run `python studio/training/build.py` from the repository root before the Studio build to refresh the standalone training ZIP embedded in the download button. After building, run `python package_skill.py` and refresh both checksums. The trainer uses Node.js 22+ for the paired transfer example and optionally PyTorch for local System 0 training. Contact drafts are browser-local and excluded from exports.

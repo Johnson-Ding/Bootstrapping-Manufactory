@@ -10,7 +10,11 @@ const js = async (file, define = {}) =>
       define,
     })
   ).outputFiles[0].text;
+const pkg = fs
+  .readFileSync("../downloads/manufactory-training.zip")
+  .toString("base64");
 const code = await js("app", {
+  TRAIN_ZIP: JSON.stringify(pkg),
   HTML_TEMPLATE: JSON.stringify(
     fs
       .readFileSync("index.html", "utf8")

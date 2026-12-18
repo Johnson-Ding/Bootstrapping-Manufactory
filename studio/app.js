@@ -586,7 +586,9 @@ function page(i) {
       "<h2>还原现场条件</h2><p>手动录入现场参数。确认后冻结这一组工况，作为基线与复测的共同起点。</p>" +
       params.map(([k, n, l, h, u]) => slider(k, n, c[k], l, h, u)).join("") +
       "<p>更改工况会开启新一轮，清空当前纠错和复测记录。请先导出需保留的快照。</p>" +
-      btn("apply", "确认工况，进入调试台 →", true);
+      btn("apply", "确认工况，进入调试台 →", true) +
+      btn("contact", "联系与配置链接 ↗");
+    $("contact").onclick = contactDialog;
     for (const [k, n, l, h, u] of params)
       $(k).oninput = () => ($("o" + k).textContent = $(k).value + " " + u);
     $("apply").onclick = () => {
@@ -1145,4 +1147,96 @@ if (deployment) {
   deployment.remove();
   $("file").onchange({ target: { files: [new File([raw], "deploy.json")] } });
   $("location").textContent = "本地部署";
+}
+
+$("training").href = "data:application/zip;base64," + TRAIN_ZIP;
+function contactDialog() {
+  pause();
+  $("headingFeature").textContent = "联系与配置链接";
+  const key = "manufactory.contact.v1";
+  $("bodyFeature").innerHTML =
+    `<p>留一个方便联系的方式，或粘贴可分享的工位配置链接。资料只保存在此浏览器，团队不会自动收到。请勿填写密码或访问令牌。</p>
+ <label>邮箱、微信或电话<input id="reach" maxlength="120" placeholder="任选一种联系方式" autocomplete="off"></label>
+ <label>配置链接<input id="resource" type="url" maxlength="1500" placeholder="https://…" autocomplete="off"></label>
+ <output id="contactFeedback" role="status"></output>
+ <button id="keep" class="primary wide">保存在本机</button>
+ <div class="row" style="margin-top:10px"><button id="copyCard">复制资料</button><button id="mailCard">打开邮件草稿</button><button id="eraseCard">清除</button></div>`;
+  const out = (t) => ($("contactFeedback").textContent = t);
+  try {
+    const d = JSON.parse(localStorage.getItem(key));
+    if (d) {
+      $("reach").value = d.contact;
+      $("resource").value = d.url;
+    }
+  } catch {}
+  function read() {
+    const contact = $("reach").value.trim(),
+      url = $("resource").value.trim();
+    if (!contact && !url) {
+      out("请填写联系方式或配置链接");
+      return;
+    }
+    if (url) {
+      try {
+        const a = new URL(url);
+        if (
+          !["https:", "http:"].includes(a.protocol) ||
+          a.username ||
+          a.password
+        )
+          throw Error();
+      } catch {
+        out("请使用不含账号密码的 HTTP 或 HTTPS 链接");
+        return;
+      }
+    }
+    return { contact, url };
+  }
+  function card(d) {
+    return ["Real2Sim-Manufactory", d.contact, d.url]
+      .filter(Boolean)
+      .join("\n");
+  }
+  $("keep").onclick = () => {
+    const d = read();
+    if (!d) return;
+    try {
+      localStorage.setItem(key, JSON.stringify(d));
+      out("已保存在此浏览器，尚未发送。");
+    } catch {
+      out("浏览器不允许保存，请复制资料。");
+    }
+  };
+  $("copyCard").onclick = async () => {
+    const d = read();
+    if (!d) return;
+    try {
+      await navigator.clipboard.writeText(card(d));
+      out("已复制，可粘贴给项目联系人。");
+    } catch {
+      out("复制受限，请手动复制输入框内容。");
+    }
+  };
+  $("mailCard").onclick = () => {
+    const d = read();
+    if (!d) return;
+    out("请在邮件应用中填写收件人并确认发送。");
+    location.href =
+      "mailto:?subject=Real2Sim-Manufactory&body=" +
+      encodeURIComponent(card(d));
+  };
+  $("eraseCard").onclick = () => {
+    try {
+      localStorage.removeItem(key);
+      $("reach").value = $("resource").value = "";
+      out("已清除本机资料。");
+    } catch {
+      out("无法访问浏览器存储。");
+    }
+  };
+  $("feature").showModal();
+}
+if (location.hash === "#contact") {
+  page(0);
+  contactDialog();
 }

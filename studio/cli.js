@@ -1,7 +1,15 @@
 import { fit, compare, execute, judge } from "./engine.js";
 import { readFileSync } from "node:fs";
 const { mass, mu, offset, limit, force } = JSON.parse(readFileSync(0, "utf8"));
-const c = { mass, mu, offset, limit };
+const c = {
+  mass,
+  mu,
+  offset,
+  limit,
+  chassis: "rb",
+  hand: "bh",
+  camera: "wrist",
+};
 for (const [v, l, h] of [
   [mass, 100, 600],
   [mu, 18, 65],
@@ -20,7 +28,7 @@ const labels = [{ mass, force }],
   rows = compare(c, w);
 console.log(
   JSON.stringify({
-    schema: "lab.1",
+    schema: "lab.2",
     c,
     labels,
     w,
