@@ -1150,17 +1150,18 @@ if (deployment) {
 }
 
 $("training").href = "data:application/zip;base64," + TRAIN_ZIP;
+const recipient = "dingjizheng817@gmail.com";
 function contactDialog() {
   pause();
   $("headingFeature").textContent = "联系与配置链接";
   const key = "manufactory.contact.v1";
   $("bodyFeature").innerHTML =
-    `<p>留一个方便联系的方式，或粘贴可分享的工位配置链接。资料只保存在此浏览器，团队不会自动收到。请勿填写密码或访问令牌。</p>
+    `<p>留一个方便联系的方式，或粘贴可分享的工位配置链接。本机保存不会发送资料。请勿填写密码或访问令牌。</p><p>收件人　<strong>${recipient}</strong></p>
  <label>邮箱、微信或电话<input id="reach" maxlength="120" placeholder="任选一种联系方式" autocomplete="off"></label>
  <label>配置链接<input id="resource" type="url" maxlength="1500" placeholder="https://…" autocomplete="off"></label>
  <output id="contactFeedback" role="status"></output>
- <button id="keep" class="primary wide">保存在本机</button>
- <div class="row" style="margin-top:10px"><button id="copyCard">复制资料</button><button id="mailCard">打开邮件草稿</button><button id="eraseCard">清除</button></div>`;
+ <button id="keep" class="wide">保存在本机</button>
+ <div class="row" style="margin-top:10px"><button id="copyCard">复制资料</button><button class="primary" id="mailCard">打开邮件草稿</button><button id="eraseCard">清除</button></div>`;
   const out = (t) => ($("contactFeedback").textContent = t);
   try {
     const d = JSON.parse(localStorage.getItem(key));
@@ -1220,10 +1221,10 @@ function contactDialog() {
   $("mailCard").onclick = () => {
     const d = read();
     if (!d) return;
-    out("请在邮件应用中填写收件人并确认发送。");
-    location.href =
-      "mailto:?subject=Real2Sim-Manufactory&body=" +
-      encodeURIComponent(card(d));
+    out("请在邮件应用中确认发送。若未打开，请复制资料发送至上方邮箱。");
+    const link = document.createElement("a");
+    link.href = "mailto:" + recipient + "?subject=Real2Sim-Manufactory&body=" + encodeURIComponent(card(d));
+    link.click();
   };
   $("eraseCard").onclick = () => {
     try {
