@@ -27,3 +27,11 @@ echo '{"mass":360,"mu":32,"offset":0,"limit":19,"force":15}' | node studio/cli.j
 ```
 
 构建包含 Three.js，MIT 许可随 HTML 附带。未嵌入星海图模型、内部实验或客户素材。
+
+## Hardware and jobs
+
+Default RB-Y1 / BH-03i is a schematic project reference. The wheeled-leg option and the wrist cameras only change the rendered geometry. Two-jaw mode clamps the analytic policy to 14 N and ±10 mm versus 24 N and ±16 mm. These are illustrative parameters, not hardware specifications.
+
+The N1 viewer is separate. Run `uv run --frozen python -m studio.export_rig` at the repository root and rebuild to refresh the public fixture. Body transforms sampled every 20 ms plus the loss and hold milestones come from the public MuJoCo scripts. No original research assets or device connection are used.
+
+Each Worker fits once then evaluates 48 paired conditions. Progress and pause operate at condition boundaries. A configuration change preserves previous jobs in this window, starts with fresh labels and never assigns another configuration's result automatically. Cancelled jobs restart from scratch. Closing the page ends all workers. Export each experiment you want to keep. Older lab.1 snapshots default to the previous conceptual chassis without wrist cameras.

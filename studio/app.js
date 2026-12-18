@@ -18,7 +18,316 @@ const $ = (id) => document.getElementById(id),
     off: "落点超出公差",
     slip: "摩擦力不足，工件滑脱",
   };
-let c = { ...initial },
+const preset = { chassis: "rb", hand: "bh", camera: "wrist" };
+const catalog = {
+  chassis: { rb: "RB-Y1 参考 · 轮式双臂", leg: "轮足双臂 · 概念机" },
+  hand: { bh: "BH-03i · 三指手", jaw: "平行二指夹爪" },
+  camera: { wrist: "头部 + 双腕相机", head: "仅头部相机" },
+};
+let rev = 0,
+  rigMode = false,
+  clock,
+  jobId = 0,
+  expanded = false;
+const jobs = [];
+function model(c) {
+  return [
+    c.chassis === "rb" ? "RB-Y1" : "轮足双臂",
+    c.hand === "bh" ? "BH-03i" : "2F",
+    c.camera === "wrist" ? "3 CAM" : "1 CAM",
+  ].join(" · ");
+}
+function config() {
+  $("details").inert = false;
+  $("model").textContent = model(c) + "　/　示意";
+  $("config").innerHTML =
+    '<div class="pair"><b>硬件选配</b><button id="inspect">N1 仿真回放 ↗</button></div><details id="options"><summary>' +
+    model(c) +
+    "</summary>" +
+    Object.keys(catalog)
+      .map(
+        (k, i) =>
+          "<div>" +
+          ["移动底盘", "末端工具", "相机配置"][i] +
+          '</div><select aria-label="' +
+          k +
+          '" id="' +
+          k +
+          '">' +
+          Object.entries(catalog[k])
+            .map(([v, n]) => '<option value="' + v + '">' + n + "</option>")
+            .join("") +
+          "</select>",
+      )
+      .join("") +
+    '<div id="impact"></div><button id="switch" class="primary wide">应用并新建实验</button><button class="wide" id="undo">取消预览</button></details>';
+  const options = $("options");
+  let pending;
+  function propose(key) {
+    pending = Object.fromEntries(
+      Object.keys(catalog).map((k) => [k, $(k).value]),
+    );
+    const diff = Object.keys(catalog).filter((k) => pending[k] !== c[k]);
+    $("details").inert = !!diff.length;
+    $("switch").disabled = !diff.length;
+    $("impact").innerHTML =
+      "<p>" +
+      (pending.hand === "jaw"
+        ? "二指示意上限 14 N，容差 ±10 mm。"
+        : "三指示意上限 24 N，容差 ±16 mm。") +
+      "底盘与相机只影响展示。" +
+      (diff.length
+        ? "<br>正在预览，曲线仍属旧配置。应用后新建空白实验，原训练按旧配置继续。"
+        : "") +
+      "</p>";
+    view.configure?.(pending);
+    if (key) view.focus?.(key === "hand" ? 1 : 0);
+  }
+  function reset() {
+    for (const k in catalog) {
+      $(k).value = c[k];
+      $(k).onchange = () => propose(k);
+    }
+    propose();
+  }
+  reset();
+  options.ontoggle = () => {
+    if (!options.open && !rigMode && options.isConnected) reset();
+  };
+  $("undo").onclick = () => {
+    reset();
+    options.open = false;
+    view.focus?.(0);
+  };
+  $("switch").onclick = () => {
+    archive();
+    c = { ...c, ...pending };
+    rev++;
+    labels = [];
+    w = null;
+    rows = [];
+    real = [];
+    target = c.hand === "jaw" ? 13 : 15;
+    frame = 56;
+    page(1);
+    toast("已切换配置，原实验可在进程管理中恢复");
+  };
+  $("inspect").disabled = !view.replay;
+  $("inspect").onclick = () => {
+    pause();
+    rigMode = true;
+    $("details").inert = false;
+    $("details").innerHTML =
+      "<h2>N1 · Grip–01</h2><p>公开工位原始几何。使用右手抓取预置方块，切换两段脚本观察相同时间点。</p>" +
+      pair("执行器", "14 路") +
+      pair("工件", "60 g") +
+      pair("首次接触", "313 ms") +
+      pair("抬升", "1000 ms") +
+      buttons("loss", "提前松手 · 1184 ms") +
+      buttons("held", "保持夹持 · 1499 ms") +
+      "<p>只读回放，不改变当前硬件与训练任务。播放速度约 0.5×。</p>";
+    for (const id of ["loss", "held"])
+      $(id).onclick = () => {
+        $("script").value = id === "loss" ? "release" : "hold";
+        $("event").click();
+      };
+    $("options").hidden = true;
+    $("transport").hidden = true;
+    $("rigbar").hidden = false;
+    $("inspect").disabled = true;
+    $("model").textContent = "N1-Public-01 / BH-03i";
+    $("badge").textContent = "独立回放";
+    refreshRig();
+    view.focus(0);
+  };
+}
+function stopRig() {
+  clearInterval(clock);
+  $("watch").textContent = "播放";
+  clock = null;
+}
+function refreshRig() {
+  let ms = view.replay($("script").value, +$("scrub").value);
+  $("stamp").textContent = ms + " ms";
+  $("sensor").textContent = "MuJoCo · 60 g";
+  $("reason").textContent =
+    ms >= 1184 && $("script").value === "release"
+      ? "失去夹持"
+      : ms >= 1499
+        ? "达到持稳"
+        : ms >= 1000
+          ? "抬升"
+          : ms >= 485
+            ? "夹持"
+            : "接近";
+}
+$("watch").onclick = () => {
+  if (clock) return stopRig();
+  if (+$("scrub").value === 112) $("scrub").value = 0;
+  $("watch").textContent = "暂停";
+  clock = setInterval(() => {
+    $("scrub").stepUp();
+    refreshRig();
+    if (+$("scrub").value === 112) stopRig();
+  }, 40);
+};
+$("scrub").oninput = () => {
+  stopRig();
+  refreshRig();
+};
+$("script").onchange = () => {
+  stopRig();
+  refreshRig();
+};
+$("event").onclick = () => {
+  stopRig();
+  $("scrub").value = $("script").value === "hold" ? 76 : 60;
+  refreshRig();
+  view.focus(1);
+};
+$("exitRig").onclick = () => {
+  page(tab);
+  view.focus(0);
+};
+function archive() {
+  if (!labels.length && !real.length && !w) return;
+  jobs.push({
+    id: ++jobId,
+    c,
+    labels: [...labels],
+    w,
+    rows,
+    real: [...real],
+    target,
+    status: "已存档",
+  });
+  paint();
+}
+function paint() {
+  $("tasks").innerHTML =
+    '<details id="history" ' +
+    (expanded ? "open" : "") +
+    "><summary>训练进程　" +
+    jobs.filter((j) => j.status === "运行中").length +
+    " 运行中　·　" +
+    jobs.length +
+    ' 条记录</summary><small>本机会话 · 进度为已复测工况数。关闭窗口前请打开结果并导出。</small><div id="list"></div></details>';
+  $("history").ontoggle = (e) => {
+    if (e.target.isConnected) expanded = e.target.open;
+  };
+  for (const j of [...jobs].reverse()) {
+    const div = document.createElement("div");
+    div.id = "job" + j.id;
+    div.className = "row";
+    div.innerHTML =
+      "<b>#" +
+      j.id +
+      "　" +
+      model(j.c) +
+      "</b><span>" +
+      j.c.mass +
+      "g · " +
+      j.target +
+      ' N</span><progress max="48" value="' +
+      j.rows.length +
+      '"></progress><span>' +
+      j.rows.length +
+      "/48　" +
+      j.status +
+      "</span>";
+    const action = (name, fn) => {
+      const b = document.createElement("button");
+      b.textContent = name;
+      b.onclick = fn;
+      div.append(b);
+    };
+    if (j.worker) {
+      action(j.status === "运行中" ? "暂停" : "继续", () => {
+        const pause = j.status === "运行中";
+        j.status = pause ? "已暂停" : "运行中";
+        j.worker.postMessage({ pause });
+        paint();
+      });
+      action("取消", () => {
+        j.worker.terminate();
+        j.worker = null;
+        j.status = "已取消";
+        paint();
+      });
+    } else if (j.status === "已取消" || j.status === "启动失败")
+      action("重新训练", () => launch(j));
+    else
+      action("打开实验", () => {
+        archive();
+        rev++;
+        c = j.c;
+        labels = [...j.labels];
+        real = [...j.real];
+        w = j.w;
+        rows = j.rows;
+        target = j.target;
+        frame = 180;
+        page(w ? 3 : 2);
+      });
+    $("list").append(div);
+  }
+}
+function launch(source) {
+  const j = {
+    id: ++jobId,
+    c: source.c,
+    labels: [...source.labels],
+    target: source.target,
+    real: [],
+    rows: [],
+    status: "运行中",
+    rev: ++rev,
+  };
+  jobs.push(j);
+  expanded = true;
+  function fail() {
+    j.worker?.terminate();
+    j.worker = null;
+    j.status = "启动失败";
+    paint();
+  }
+  try {
+    const url = URL.createObjectURL(
+      new Blob([WORKER_CODE], { type: "text/javascript" }),
+    );
+    const worker = (j.worker = new Worker(url));
+    URL.revokeObjectURL(url);
+    worker.onmessage = ({ data }) => {
+      if (!j.worker) return;
+      j.rows.push(data.row);
+      if (j.rows.length === 48) {
+        worker.terminate();
+        j.worker = null;
+        j.status = "已完成";
+        j.w = fit(j.labels);
+        if (j.rev === rev && tab === 2 && !rigMode && !$("options").open) {
+          w = j.w;
+          rows = j.rows;
+          frame = 180;
+          page(3);
+        }
+      }
+      if (j.worker) {
+        const div = $("job" + j.id);
+        div.querySelector("progress").value = j.rows.length;
+        div.querySelector("progress+span").textContent =
+          j.rows.length + "/48　" + j.status;
+      } else paint();
+    };
+    worker.onerror = fail;
+    worker.postMessage({ c: j.c, labels: j.labels, i: 0 });
+    paint();
+  } catch {
+    fail();
+  }
+}
+
+let c = { ...initial, ...preset },
   labels = [],
   w = null,
   rows = [],
@@ -29,7 +338,6 @@ let c = { ...initial },
   active = "base",
   playing = false,
   target = 15,
-  worker,
   timer,
   real = [],
   view,
@@ -203,7 +511,7 @@ $("jump").onclick = () => go(result.i);
 Array.from($("cams").children).forEach(
   (el, i) => (el.onclick = () => view.focus(i)),
 );
-window.addEventListener("resize", draw);
+window.addEventListener("resize", () => (rigMode ? refreshRig() : draw()));
 const stats = (key, t) => {
   let n = rows.filter((r) => r[key].pass).length;
   return (
@@ -214,10 +522,15 @@ const stats = (key, t) => {
   );
 };
 function page(i) {
-  if (worker) {
-    worker.terminate();
-    worker = null;
+  if (rigMode) {
+    stopRig();
+    rigMode = false;
+    $("details").hidden = false;
+    $("transport").hidden = false;
+    $("rigbar").hidden = true;
+    view.focus(0);
   }
+  config();
   tab = i;
   custom = null;
   active = w && i >= 3 ? "next" : "base";
@@ -240,8 +553,13 @@ function page(i) {
     for (const [k, n, l, h, u] of params)
       $(k).oninput = () => ($("o" + k).textContent = $(k).value + " " + u);
     $("apply").onclick = () => {
-      let nc = Object.fromEntries(params.map(([k]) => [k, +$(k).value]));
+      let nc = {
+        ...c,
+        ...Object.fromEntries(params.map(([k]) => [k, +$(k).value])),
+      };
       if (JSON.stringify(c) !== JSON.stringify(nc)) {
+        archive();
+        rev++;
         c = nc;
         w = null;
         labels = [];
@@ -271,7 +589,14 @@ function page(i) {
       pair("工件质量", c.mass + " g") +
       pair("摩擦系数", c.mu / 100) +
       pair("耐压上限", c.limit + " N") +
-      slider("force", "示教夹持力", target, 2, 24, "N") +
+      slider(
+        "force",
+        "示教夹持力",
+        target,
+        2,
+        c.hand === "jaw" ? 14 : 24,
+        "N",
+      ) +
       '<div id="trial"></div>' +
       btn("try", "预演纠错动作") +
       btn("add", "记录纠错，进入训练 →", true) +
@@ -295,6 +620,7 @@ function page(i) {
       preview();
       if (labels.length >= 1000) return toast("已达到本轮样本上限");
       if (!result.pass) return toast("预演未通过，请调整工况或夹持力");
+      rev++;
       labels.push({ mass: c.mass, force: target });
       w = null;
       rows = [];
@@ -321,27 +647,8 @@ function page(i) {
     $("train").disabled = !labels.length;
     $("more").onclick = () => page(1);
     $("train").onclick = () => {
-      try {
-        worker = new Worker(
-          URL.createObjectURL(
-            new Blob([WORKER_CODE], { type: "text/javascript" }),
-          ),
-        );
-        worker.onmessage = (e) => {
-          w = e.data.w;
-          rows = e.data.rows;
-          frame = 180;
-          page(3);
-        };
-        worker.onerror = () => {
-          page(2);
-          toast("Worker 启动失败，请使用本地 HTTP 服务");
-        };
-        worker.postMessage({ c, labels });
-        $("train").disabled = true;
-      } catch {
-        toast("当前浏览器不支持本地 Worker");
-      }
+      launch({ c, labels, target: labels.at(-1).force });
+      $("train").disabled = true;
     };
   } else if (!w) {
     el.innerHTML =
@@ -442,7 +749,7 @@ $("save").onclick = () => {
     new Blob(
       [
         JSON.stringify({
-          schema: "lab.1",
+          schema: "lab.2",
           c,
           labels,
           w,
@@ -471,17 +778,23 @@ $("file").onchange = async (e) => {
     const a = JSON.parse(await file.text()),
       check = (v, l, h) => Number.isInteger(v) && v >= l && v <= h;
     if (
-      a.schema !== "lab.1" ||
+      !["lab.1", "lab.2"].includes(a.schema) ||
+      !a.c ||
+      !Object.keys(catalog).every(
+        (k) =>
+          a.c[k] === undefined ||
+          (typeof a.c[k] === "string" && Object.hasOwn(catalog[k], a.c[k])),
+      ) ||
       !params.every(([k, n, l, h]) => check(a.c[k], l, h)) ||
       !check(a.frame, 0, 300) ||
-      !check(a.target, 2, 24) ||
+      !check(a.target, 2, a.c.hand === "jaw" ? 14 : 24) ||
       !check(a.tab, 0, 4) ||
       !Array.isArray(a.labels) ||
       a.labels.length > 1000 ||
       a.labels.some(
         (l) =>
           l.mass !== a.c.mass ||
-          !check(l.force, 2, 24) ||
+          !check(l.force, 2, a.c.hand === "jaw" ? 14 : 24) ||
           !judge(execute(a.c, l.force), a.c).pass,
       ) ||
       (a.w &&
@@ -490,8 +803,11 @@ $("file").onchange = async (e) => {
       (!a.w && a.real.length)
     )
       throw Error();
+    validate(a.real);
+    archive();
+    rev++;
     real = validate(a.real);
-    c = a.c;
+    c = { ...preset, chassis: "leg", camera: "head", ...a.c };
     labels = a.labels;
     w = a.w;
     target = a.target;
@@ -528,3 +844,5 @@ $("proof").innerHTML =
   "<p>两条脚本均在 " +
   hold.marks_ms.lift +
   " ms 达到抬升要求。仅用于回归检查。在项目根目录复跑</p><code>uv run --frozen python -m studio.verify_grip</code>";
+
+paint();

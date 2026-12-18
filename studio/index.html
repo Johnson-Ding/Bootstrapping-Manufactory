@@ -348,6 +348,60 @@
         gap: 6px;
       }
     }
+    #config {
+      border-bottom: 1px solid var(--l);
+      padding-bottom: 14px;
+      margin-bottom: 15px;
+    }
+    #config select {
+      width: 100%;
+      margin: 4px 0;
+    }
+    #config button,
+    #tasks button {
+      font-size: 12px;
+      padding: 6px 9px;
+    }
+    #config summary,
+    #tasks summary {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--b);
+    }
+    #tasks details {
+      background: white;
+      padding: 10px 16px;
+      border-radius: 10px;
+      border: 1px solid var(--l);
+    }
+    #tasks progress {
+      accent-color: var(--b);
+      width: 110px;
+    }
+    #tasks .row {
+      margin: 9px 0;
+    }
+    #config details {
+      margin: 6px 0;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #rigbar {
+      padding: 16px;
+    }
+    #rigbar input {
+      margin: 16px 0;
+    }
+    article {
+      align-items: start;
+    }
+    @media (min-width: 851px) {
+      section {
+        position: sticky;
+        top: 10px;
+      }
+    }
   </style>
   <header>
     <strong><i></i>Real2Sim-Manufactory</strong
@@ -359,11 +413,12 @@
   </header>
   <main>
     <div class="row">
-      <h1>轮足双臂 · 工件移载</h1>
-      <span class="mono">3F · CONCEPT　/　LAB 01</span
+      <h1>工件移载</h1>
+      <span class="mono"><span id="model"></span></span
       ><span class="push" id="badge"></span>
     </div>
     <nav id="tabs"></nav>
+    <div id="tasks"></div>
     <article>
       <section>
         <div id="viewport">
@@ -379,7 +434,25 @@
             ><span class="tag mono push" id="sensor"></span>
           </div>
         </div>
-        <div class="panel">
+        <div id="rigbar" hidden>
+          <div class="row">
+            <button id="exitRig">← 返回调试</button
+            ><select id="script">
+              <option value="release">提前释放</option>
+              <option value="hold">保持夹持</option></select
+            ><button id="event">关键帧</button><button id="watch">播放</button
+            ><output id="stamp"></output>
+          </div>
+          <input
+            id="scrub"
+            aria-label="回放帧"
+            type="range"
+            min="0"
+            max="112"
+            value="0"
+          />N1-Public-01　·　14 执行器　·　60 g　·　MuJoCo 脚本回放，仅供对照
+        </div>
+        <div class="panel" id="transport">
           <div class="row">
             <button class="primary" id="play">▶</button
             ><button id="back">− 帧</button><button id="forward">+ 帧</button
@@ -411,7 +484,10 @@
           </div>
         </div>
       </section>
-      <aside id="details"></aside>
+      <aside>
+        <div id="config"></div>
+        <div id="details"></div>
+      </aside>
     </article>
     <details
       class="panel"

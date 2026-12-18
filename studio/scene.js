@@ -1,3 +1,4 @@
+import rig from "./rig.json";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -60,6 +61,10 @@ export function scene(el) {
   s.add(sun);
   box(20, 0.02, 20, 0xd3e1ee, 0, -0.012, 0).castShadow = false;
   s.add(new T.GridHelper(12, 60, 0x98bada, 0xb5cce1));
+  const stock = s.children.length,
+    legs = [],
+    fingersAll = [],
+    wrist = [];
   for (let k of [-1, 1]) {
     for (let j of [-1, 1]) {
       const x = k * 0.32,
@@ -67,6 +72,7 @@ export function scene(el) {
       cyl(0.122, 0.09, dark, x, 0.125, z).rotation.z = 1.57;
       cyl(0.081, 0.096, metal, x, 0.125, z).rotation.z = 1.57;
       cyl(0.05, 0.1, blue, x, 0.125, z).rotation.z = 1.57;
+      const start = s.children.length;
       rod(V(x, 0.13, z), V(k * 0.24, 0.34, -0.45 + j * 0.32), 0.047, white);
       rod(
         V(k * 0.24, 0.34, -0.45 + j * 0.32),
@@ -74,10 +80,17 @@ export function scene(el) {
         0.052,
         dark,
       );
+      legs.push(...s.children.slice(start));
       box(0.046, 0.72, 0.046, metal, k * 0.56, 0.36, 0.21 + j * 0.235);
     }
     box(1.24, 0.05, 0.035, dark, 0, 0.68, 0.21 + k * 0.25);
   }
+  const base = new T.Group();
+  s.add(base);
+  box(0.68, 0.21, 0.59, white, 0, 0.21, -0.45, base);
+  box(0.66, 0.09, 0.58, dark, 0, 0.34, -0.45, base);
+  box(0.32, 0.04, 0.02, blue, 0, 0.235, -0.15, base);
+  box(0.39, 0.19, 0.37, metal, 0, 0.405, -0.45, base);
   box(0.54, 0.18, 0.46, white, 0, 0.5, -0.45);
   box(0.46, 0.05, 0.4, dark, 0, 0.59, -0.45);
   rod(V(0, 0.56, -0.45), V(0, 0.88, -0.56), 0.102, dark);
@@ -140,10 +153,14 @@ export function scene(el) {
     const hand = cyl(0.06, 0.06, dark, 0, 0, 0);
     cyl(0.052, 0.035, white, 0, -0.04, 0, hand);
     cyl(0.044, 0.014, blue, 0, -0.064, 0, hand);
+    const camera = box(0.068, 0.042, 0.045, dark, 0, 0.012, 0.068, hand);
+    wrist.push(camera);
+    cyl(0.016, 0.019, blue, 0, 0, 0.024, camera).rotation.x = 1.57;
     const fingers = [0, 1, 2].map((i) => {
       const g = new T.Group();
       g.rotation.y = i * 2.094 + 0.35;
       hand.add(g);
+      fingersAll.push([g, i]);
       const f = box(0.026, 0.075, 0.032, white, 0, -0.102, 0, g);
       box(0.023, 0.051, 0.029, dark, 0, -0.05, 0, f);
       box(0.01, 0.04, 0.028, blue, -0.011, -0.049, 0, f);
@@ -184,7 +201,55 @@ export function scene(el) {
   s.add(line);
   const draw = () => r.render(s, cam);
   controls.addEventListener("change", draw);
+  const demo = s.children.slice(stock),
+    root = new T.Group();
+  root.rotation.x = -Math.PI / 2;
+  s.add(root);
+  root.visible = false;
+  const bodies = rig.hold[0][1].map(() => {
+    const b = new T.Group();
+    root.add(b);
+    return b;
+  });
+  function pose(b, pos, [w, x, y, z]) {
+    b.position.fromArray(pos);
+    b.quaternion.set(x, y, z, w);
+  }
+  for (const [kind, id, [x, y, z], pos, q, color] of rig.parts) {
+    const mesh = obj(
+      kind === 6
+        ? new T.BoxGeometry(2 * x, 2 * y, 2 * z)
+        : new T.CylinderGeometry(x, x, 2 * y, 32).rotateX(Math.PI / 2),
+      new T.Color(...color),
+      0,
+      0,
+      0,
+      bodies[id],
+    );
+    pose(mesh, pos, q);
+  }
   let view = 0;
+  function configure(c) {
+    root.visible = false;
+    demo.forEach((m) => (m.visible = true));
+    base.visible = c.chassis === "rb";
+    legs.forEach((m) => (m.visible = !base.visible));
+    wrist.forEach((m) => (m.visible = c.camera === "wrist"));
+    fingersAll.forEach(([m, i]) => {
+      m.visible = i < 2 || c.hand !== "jaw";
+      m.rotation.y =
+        c.hand === "jaw" ? i * Math.PI : [0, Math.PI - 0.52, Math.PI + 0.52][i];
+    });
+    draw();
+  }
+  function replay(mode, idx) {
+    root.visible = true;
+    demo.forEach((m) => (m.visible = false));
+    const [ms, ps, qs] = rig[mode][idx];
+    bodies.forEach((b, i) => pose(b, ps[i], qs[i]));
+    draw();
+    return ms;
+  }
   function focus(i) {
     view = i;
     controls.target.set(0, i ? 0.94 : 0.86, i ? 0.19 : 0);
@@ -196,6 +261,16 @@ export function scene(el) {
           : [1.49, 1.77, 2.83]),
     );
     if (!i && cam.aspect < 1.32) cam.position.multiplyScalar(1.22);
+    if (root.visible) {
+      controls.target.set(i ? 0.52 : 0.22, i ? 0.91 : 0.8, i ? 0.315 : 0);
+      cam.position.set(
+        ...(i === 1
+          ? [1.07, 1.1, 0.8]
+          : i === 2
+            ? [0.52, 2.15, 0.316]
+            : [2.5, 1.65, 1.6]),
+      );
+    }
     controls.update();
     draw();
   }
@@ -207,6 +282,8 @@ export function scene(el) {
   }).observe(el);
   return {
     focus,
+    configure,
+    replay,
     show(p) {
       left(V(p.x, 0.974 + p.y, 0.21), p.grip);
       part.position.set(p.z, 0.818 + p.h, 0.21);
