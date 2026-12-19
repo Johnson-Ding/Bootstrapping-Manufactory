@@ -12,7 +12,7 @@ From real-world settings to virtual worlds. From simulation to autonomous manufa
 
 [Full-body Studio](https://johnson-ding.github.io/manufactory-site/studio/) · [Download Training Skill](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-training.zip) · [Transfer lab](https://johnson-ding.github.io/manufactory-site/studio/#lab)
 
-The public preview uses original geometry and illustrative joint ranges. Drive, pose, switch grippers and replay motion. Kinematics only, without collision checks, dynamics or robot commands. The transfer lab runs separately.
+The [Studio preview](studio/README.md) pairs a simplified [Rainbow Robotics RB-Y1A](studio/rby1/README.md) with a project-built BH-03i hand and printer bench. Drive, pose, switch grippers and replay motion. Kinematics only, without collision checks, dynamics or robot commands. The transfer lab runs separately.
 
 ![Two industrial arms face an open printer across a workbench](homepage/workcell.jpg)
 

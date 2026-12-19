@@ -42,7 +42,7 @@ export function stationMode(pauseLab, local, start) {
         if (!r.ok) throw Error("Workcell unavailable");
         buffer = await r.arrayBuffer();
       }
-      controls = panel(display($("stage"), buffer), local);
+      controls = panel(await display($("stage"), buffer), local);
       $("loading").hidden = true;
       $("cellError").hidden = true;
       $("cell").querySelector("article").inert = false;
@@ -52,7 +52,7 @@ export function stationMode(pauseLab, local, start) {
       $("cellError").hidden = false;
       $("cellError").textContent = local
         ? "请检查外置模组和 WebGL 2。仍可使用移载训练。"
-        : "整机视图需要 WebGL 2。仍可使用移载训练。";
+        : "请使用支持 WebGL 2 和 gzip 解压的新版浏览器。仍可使用移载训练。";
     } finally {
       loading = false;
     }

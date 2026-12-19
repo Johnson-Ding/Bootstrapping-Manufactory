@@ -18,9 +18,9 @@ Project code, documentation and original examples are available under [Apache-2.
 
 自举manufactory（Manufactory-Sim）按监督实验 assembly02 的误差最大值和回执复核未完成的装配。操作端和事后验收端的真值权限不同。同一案例另列五轮 BH-03i 选配设备监督结果。摘录采用本地版本与回合代号，原始索引及映射另存。离线命令校验随附输入并复算报告，无法复演完整实验。
 
-No third-party meshes, raw trajectories, training data, third-party weights, recordings or fonts are bundled. Python packages are resolved from PyPI via [uv.lock](uv.lock). Blender, FFmpeg and uv are separate tools. Each dependency has its own terms. Check rights before sharing any imported CAD, footage or generated review.
+No raw trajectories, training data, third-party weights, recordings or fonts are bundled. Python packages are resolved from PyPI via [uv.lock](uv.lock). Blender, FFmpeg and uv are separate tools. Each dependency has its own terms. Check rights before sharing any imported CAD, footage or generated review.
 
-未随附第三方网格、原始轨迹、训练数据、第三方权重、录像或字体。Python 依赖从 PyPI 安装，Blender、FFmpeg 和 uv 另行提供，各自适用其条款。分享导入素材或生成的审核页前，请核实使用权限。
+未随附原始轨迹、训练数据、第三方权重、录像或字体。Python 依赖从 PyPI 安装，Blender、FFmpeg 和 uv 另行提供，各自适用其条款。分享导入素材或生成的审核页前，请核实使用权限。
 
 ## 0.2.0
 [Public contact bench and N1 accessory](research/hand/README.md) · [Synthetic episode fixtures and adapter](skills/manufactory-sim/references/episodes.md). The accessory is generated from project dimensions without external geometry. The two-pad benchmark uses MuJoCo primitives. Its measurements are unrelated to the supervised case.
@@ -31,6 +31,6 @@ No third-party meshes, raw trajectories, training data, third-party weights, rec
 
 ## Studio
 
-[Public workcell](studio/public_cell.js) geometry, ranges and camera placement were authored from primitives for the interactive preview. The motion study is scripted. No vendor meshes, private captures or workcell recordings are distributed. Three.js is included under its MIT license in the built HTML. See the [local adapter guide](studio/README.md) and [asset inventory](research/n1/README.md) before using external models.
+The [Studio display model](studio/rby1/README.md) includes selected RB-Y1A links and simplified visuals from [Rainbow Robotics rby1-sdk](https://github.com/RainbowRobotics/rby1-sdk/tree/dc2b2c35cfc41f9dc0a2793540e94ec25566e8a1/models/rby1a/mujoco), copyright 2024–2025 Rainbow Robotics. [Apache-2.0](studio/rby1/LICENSE) · [NOTICE](studio/rby1/NOTICE). The built HTML also includes these terms and the Three.js MIT license. The project modeled the [BH-03i option](research/hand/design.py), [printer bench and accessories](studio/workshop.js) separately. The preview uses a scripted motion study and virtual cameras.
 
-公开整机由基础几何构建，使用自编动作、示意行程和虚拟相机。外置工位文件及其截图、证据不随项目发布。请按各素材来源核实本机使用权限。
+公开版随附按上述 SDK 许可转换的机器人显示模型。三指手按项目公开设计重建，打印机、料仓、工装和散件为独立建模。未随附私有工位包、受限工具网格、截图或回合证据。接入外置模型前请核对各素材的使用权限，参见[本机说明](studio/README.md)和[研究目录](research/n1/README.md)。

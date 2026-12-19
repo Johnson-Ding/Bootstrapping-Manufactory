@@ -12,7 +12,7 @@
 
 [整机 Studio](https://johnson-ding.github.io/manufactory-site/studio/) · [下载 Training Skill](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-training.zip) · [移载训练与复测](https://johnson-ding.github.io/manufactory-site/studio/#lab)
 
-公开版采用自建几何与示意行程，支持行驶、逐轴调姿、末端选配与回放。仅作运动学预览，无碰撞检测、动力学或硬件指令。移载训练独立运行。
+公开版采用[轻量化 RB-Y1A 模型](studio/rby1/README.md)、自建 BH-03i 三指手与打印工位，支持行驶、逐轴调姿、末端选配与回放。仅作运动学预览，无碰撞检测、动力学或硬件指令。移载训练独立运行。
 
 ![工位上的两条机械臂朝向打开玻璃门的打印机](homepage/workcell.jpg)
 

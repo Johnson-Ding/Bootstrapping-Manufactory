@@ -55,6 +55,12 @@ class StudioTest(unittest.TestCase):
         skill = root / "skills/manufactory-sim"
         html = (root / "studio/Studio.html").read_bytes()
         self.assertEqual(html, (skill / "scripts/Studio.html").read_bytes())
+        self.assertNotIn(b"__ROBOT_TERMS__", html)
+        for name in ("LICENSE", "NOTICE"):
+            self.assertIn((root / "studio/rby1" / name).read_bytes(), html)
+        robot = json.loads((root / "studio/rby1/robot.json").read_text())
+        self.assertIn(robot["data"].encode(), html)
+        self.assertEqual(len(robot["meshes"]), 72)
         packages = root / "downloads"
         lines = []
         for name in ("manufactory-sim", "manufactory-training"):

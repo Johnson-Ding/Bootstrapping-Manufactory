@@ -63,8 +63,10 @@ export function readPack(buffer) {
   return { rig, station, cameras: data.cameras };
 }
 
-export function display(el, buffer) {
-  const { rig, station, cameras } = buffer ? readPack(buffer) : publicCell();
+export async function display(el, buffer) {
+  const { rig, station, cameras } = buffer
+    ? readPack(buffer)
+    : await publicCell();
   const scene = new T.Scene();
   scene.add(rig.world);
   scene.background = new T.Color(0x101d2d);
@@ -105,7 +107,8 @@ export function display(el, buffer) {
   const sun = new T.DirectionalLight(0xffead2, 2.3);
   sun.position.set(-1, 2.4, 4);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  const mapSize = !buffer && el.clientWidth < 600 ? 1024 : 2048;
+  sun.shadow.mapSize.set(mapSize, mapSize);
   Object.assign(sun.shadow.camera, {
     left: -2,
     right: 2,
@@ -161,7 +164,6 @@ export function display(el, buffer) {
             : "EE_BODY_" + name;
         tracked = rig.bodies[wrist];
         orbit.target.copy(tracked.getWorldPosition(new T.Vector3()));
-        if (!buffer) orbit.target.add(vec([0.055, 0, -0.015]));
         camera.position
           .copy(orbit.target)
           .addScaledVector(
@@ -175,12 +177,14 @@ export function display(el, buffer) {
           .add(vec(name === "robot" ? [0.18, 0, 0.72] : [0.73, 0.04, 0.76]));
         const dist =
           name === "robot"
-            ? [1.82, 1.73, 0.72]
+            ? buffer || !station.visible
+              ? [1.82, 1.73, 0.72]
+              : [0.89, 2.5, 0.89]
             : name === "top"
               ? [0.01, 0.02, 3.45]
               : buffer
                 ? [0.34, 2.63, 1.04]
-                : [0.75, 2.96, 1.1];
+                : [1.38, 2.092, 1.35];
         camera.position
           .copy(orbit.target)
           .addScaledVector(

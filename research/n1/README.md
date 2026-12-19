@@ -50,11 +50,11 @@ Use `uv run --frozen --extra training python -m research.n1.train pack.npz outpu
 
 ## Station inventory / 工位来源
 
-The internal label by itself does not determine redistribution. The project code and independently trained Lite arrays in this folder use the repository [Apache-2.0 license](../../LICENSE). External files retain their upstream terms. Only fingerprints are supplied for robot assets.
+The internal label by itself does not determine redistribution. The project code and independently trained Lite arrays in this folder use the repository [Apache-2.0 license](../../LICENSE). External files retain their upstream terms. Only fingerprints are supplied for the historical robot assets here. [Studio](../../studio/rby1/README.md) separately includes an optimized display model from the public SDK.
 
 - **1,079 OBJ** files matched Git blobs at [Rainbow Robotics SDK](https://github.com/RainbowRobotics/rby1-sdk/tree/dc2b2c35cfc41f9dc0a2793540e94ec25566e8a1). Review the upstream [LICENSE](https://github.com/RainbowRobotics/rby1-sdk/blob/dc2b2c35cfc41f9dc0a2793540e94ec25566e8a1/LICENSE) and [NOTICE](https://github.com/RainbowRobotics/rby1-sdk/blob/dc2b2c35cfc41f9dc0a2793540e94ec25566e8a1/NOTICE). Use `python -m research.n1.check_robot /path/to/sdk` on a local checkout of that commit to compare SHA-256 values. This checks files only and cannot reconstruct the scene.
 - **137 STL** files split into 101 hand parts, three N1 accessory parts, one project finger, 31 grouped room meshes and one tool. The [base hand](../hand/design.py) and [accessory](../hand/n1.py) have independent generators. The room exports lack per-object attribution. The tool comes from [a third-party scraper design](https://github.com/LandonBayer/3D-Print-Bed-Scraper-and-Mount/tree/1c7354e18db60d1306327d72427af847962fb023). No explicit redistribution grant was located in that revision. Two PNG textures also lack confirmed origin. Use original geometry and procedural materials for a new station and freeze it under a new revision. It will not validate historical receipts.
-- 机器人模型可从上述 SDK 指定版本按摘要核对，未将厂商文件放入项目。137 个 STL 中，101 个手部件、3 个 N1 附件、1 个项目指节均已定位来源。31 个按材质合并的房间网格缺少逐物件来源，第三方铲刀未找到明确分发许可，另有两张纹理尚未确认来源。可用自建几何、程序化材质和公开接触台另建环境，须重新冻结与验收。旧工位的编译摘要、回执和成绩不能沿用。
+- 机器人模型可从上述 SDK 指定版本按摘要核对，本研究目录仅提供摘要。[Studio](../../studio/rby1/README.md) 单独随附由公开 SDK 转换的轻量展示模型。137 个 STL 中，101 个手部件、3 个 N1 附件、1 个项目指节均已定位来源。31 个按材质合并的房间网格缺少逐物件来源，第三方铲刀未找到明确分发许可，另有两张纹理尚未确认来源。可用自建几何、程序化材质和公开接触台另建环境，须重新冻结与验收。旧工位的编译摘要、回执和成绩不能沿用。
 
 ### Reference digests / 核验摘要
 
