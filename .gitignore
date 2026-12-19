@@ -6,3 +6,5 @@ MUJOCO_LOG.TXT
 cases/
 outputs/
 *.zip
+*.rbcell
+*.rbcell.poses.json

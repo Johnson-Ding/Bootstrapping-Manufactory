@@ -4,11 +4,15 @@
 
 [English](README.md) · [本地主页](homepage/index.html) · [来源与 Apache-2.0 许可](PROVENANCE.md)
 
-[主页](https://johnson-ding.github.io/manufactory-site/) · [下载源码](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/archive/refs/heads/main.zip) · [Skills 校验值](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/blob/main/downloads/SHA256SUMS) · [训练与复现](research/README.md)
+[主页](https://johnson-ding.github.io/manufactory-site/) · [下载源码](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/archive/refs/heads/main.zip) · [Skills 校验值](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/blob/main/downloads/SHA256SUMS) · [训练与复现](research/README.md)
 
 **从一段现场视频开始。** 用实测尺寸校准台面，在仿真里检查机器人够不够得到、夹不夹得住、松手后工件停在哪里。没有现场素材也可以先跑下面的定位台和抓取对照。
 
-[下载 Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/raw/main/downloads/manufactory-sim.zip) · [随附副本](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
+[下载 Skills ZIP](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-sim.zip) · [随附副本](downloads/manufactory-sim.zip) · [复制给 Claude Code](#怎么下载) · [手动试跑](#快速入门) · [看自举manufactory](examples/assembly02/README.md)
+
+[整机 Studio](https://johnson-ding.github.io/manufactory-site/studio/) · [下载 Training Skill](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-training.zip) · [移载训练与复测](https://johnson-ding.github.io/manufactory-site/studio/#lab)
+
+公开版采用自建几何与示意行程，支持行驶、逐轴调姿、末端选配与回放。仅作运动学预览，无碰撞检测、动力学或硬件指令。移载训练独立运行。
 
 ![工位上的两条机械臂朝向打开玻璃门的打印机](homepage/workcell.jpg)
 

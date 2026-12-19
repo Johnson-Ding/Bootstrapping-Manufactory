@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node test.js",
+    "test": "node test.js && node check_motion.js",
     "build": "node build.js"
   },
   "keywords": [],

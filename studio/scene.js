@@ -275,6 +275,7 @@ export function scene(el) {
     draw();
   }
   new ResizeObserver(() => {
+    if (!el.clientWidth || !el.clientHeight) return;
     cam.aspect = el.clientWidth / el.clientHeight;
     cam.updateProjectionMatrix();
     r.setSize(el.clientWidth, el.clientHeight);

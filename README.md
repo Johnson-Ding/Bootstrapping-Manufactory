@@ -4,11 +4,15 @@ From real-world settings to virtual worlds. From simulation to autonomous manufa
 
 [简体中文](README.zh-CN.md) · [Local homepage](homepage/index.html) · [Provenance · Apache-2.0](PROVENANCE.md)
 
-[Website](https://johnson-ding.github.io/manufactory-site/) · [Source ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/archive/refs/heads/main.zip) · [Skills SHA-256](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/blob/main/downloads/SHA256SUMS) · [Training and reproduction](research/README.md)
+[Website](https://johnson-ding.github.io/manufactory-site/) · [Source ZIP](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/archive/refs/heads/main.zip) · [Skills SHA-256](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/blob/main/downloads/SHA256SUMS) · [Training and reproduction](research/README.md)
 
 **Start with a workcell video.** Scale the bench using measured dimensions. Test reach, grip and where the part lands after release. Without footage, try the sliding table and contact bench below.
 
-[Download Skills ZIP](https://github.com/Johnson-Ding/Bootstrapping-Manufactory/raw/main/downloads/manufactory-sim.zip) · [Bundled ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
+[Download Skills ZIP](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-sim.zip) · [Bundled ZIP](downloads/manufactory-sim.zip) · [Copy for Claude Code](#download-and-install) · [Run manually](#quick-start) · [Explore 自举manufactory](examples/assembly02/README.md)
+
+[Full-body Studio](https://johnson-ding.github.io/manufactory-site/studio/) · [Download Training Skill](https://github.com/Johnson-Ding/Real2Sim-for-Manufactory/raw/main/downloads/manufactory-training.zip) · [Transfer lab](https://johnson-ding.github.io/manufactory-site/studio/#lab)
+
+The public preview uses original geometry and illustrative joint ranges. Drive, pose, switch grippers and replay motion. Kinematics only, without collision checks, dynamics or robot commands. The transfer lab runs separately.
 
 ![Two industrial arms face an open printer across a workbench](homepage/workcell.jpg)
 

@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
     <title>Real2Sim-Manufactory · Studio</title>
     <style>
       * {
@@ -255,6 +256,7 @@
         color: #0b9e81;
       }
       #msg {
+        pointer-events: none;
         position: fixed;
         bottom: 25px;
         left: 50%;
@@ -549,6 +551,200 @@
           margin-right: auto;
         }
       }
+      #cell .cell-title {
+        margin: 0 0 18px;
+        flex-wrap: wrap;
+      }
+      .cell-title h1 {
+        display: inline-block;
+        margin-right: 18px;
+      }
+      .cell-title span {
+        font-size: 13px;
+        color: #526e8a;
+      }
+      #stage {
+        position: relative;
+        background: #182534;
+        height: clamp(460px, calc(100vh - 348px), 860px);
+        overflow: hidden;
+      }
+      #stage canvas {
+        display: block;
+      }
+      #views,
+      #poseBar {
+        position: absolute;
+        inset: 14px 15px auto;
+        gap: 5px;
+      }
+      #stage button,
+      #eyes,
+      #poseBar span {
+        font-size: 12px;
+        color: #eff7ff;
+        border: 1px solid #b7cfe536;
+        background: #112035d9;
+        padding: 6px 11px;
+        border-radius: 6px;
+      }
+      #stage button:hover,
+      #stage button.on {
+        background: white;
+        color: #11539e;
+      }
+      #eyes {
+        margin-left: auto;
+      }
+      #poseBar {
+        inset: auto 15px 14px;
+        pointer-events: none;
+      }
+      #poseBar span {
+        font:
+          12px ui-monospace,
+          monospace;
+      }
+      #loading {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        color: white;
+      }
+      #cell #demoTrack {
+        margin: 16px 0 12px;
+      }
+      #cell h2 {
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+      #cell p {
+        margin: 9px 0 18px;
+      }
+      #cell .panel {
+        padding: 18px 20px;
+      }
+      .cell-pair {
+        display: grid;
+        grid-template-columns: 1.3fr 1fr;
+        gap: 8px;
+      }
+      .cell-pair select {
+        min-width: 0;
+        width: 100%;
+        padding: 8px;
+      }
+      .drive {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+      .drive button {
+        touch-action: none;
+        user-select: none;
+      }
+      .drive button:first-child {
+        grid-column: 2;
+      }
+      .drive button:nth-child(2) {
+        grid-column: 1;
+      }
+      #banks {
+        gap: 0;
+        flex-wrap: nowrap;
+        margin-bottom: 18px;
+      }
+      #banks button {
+        flex: 1;
+        padding: 6px 0;
+        font-size: 13px;
+        border-radius: 0;
+      }
+      #banks button:first-child {
+        border-radius: 6px 0 0 6px;
+      }
+      #banks button:last-child {
+        border-radius: 0 6px 6px 0;
+      }
+      #sliders label {
+        margin: 11px 0;
+        font-size: 13px;
+      }
+      #sliders input {
+        margin: 4px 0;
+      }
+      #cell #gripAll button {
+        flex: 1;
+      }
+      #phaseCell {
+        font-size: 13px;
+        color: #486384;
+      }
+      #enterCell {
+        background: #105fcc;
+        color: white;
+        border-color: #105fcc;
+      }
+      #variant {
+        display: inline-block;
+        color: #165996;
+      }
+      @media (max-width: 850px) {
+        .cell-title > div { display: grid; }
+        .cell-title h1 { margin-right: 0; }
+        .cell-title #variant { font-size: 12px; }
+        #toLab { font-size: 13px; }
+        #cell article { grid-template-columns: minmax(0, 1fr); }
+      }
+      @media (max-width: 850px) and (min-height: 610px) {
+        #cell section { display: contents; }
+        #cell #stage {
+          position: sticky;
+          top: 0;
+          height: clamp(266px, 43svh, 410px);
+          z-index: 2;
+          border-radius: 12px;
+        }
+        #cell .panel {
+          background: white;
+          border: 1px solid var(--l);
+          border-radius: 12px;
+        }
+        #cell aside :is(button, input, select) { scroll-margin-top: 46svh; }
+      }
+      body.inCell header :is(#open, #save) {
+        display: none;
+      }
+      @media (max-width: 850px) {
+        #stage {
+          height: clamp(336px, 52vh, 490px);
+        }
+        #stage button,
+        #eyes {
+          font-size: 11px;
+          padding: 5px;
+        }
+        #views,
+        #poseBar {
+          left: 7px;
+          right: 7px;
+          gap: 4px;
+        }
+        #cell .panel {
+          padding: 12px;
+        }
+        #cell .cell-title {
+          margin-bottom: 10px;
+        }
+        #tip,
+        #phaseCell {
+          display: none;
+        }
+        #cell .panel small {
+          font: 12px/1.5 sans-serif;
+        }
+      }
     </style>
   </head>
   <header>
@@ -565,7 +761,7 @@
     ><button id="open">载入</button><button id="save">导出快照 ↓</button
     ><a
       id="skillDownload"
-      href="/manufactory-sim.zip"
+      href="./manufactory-sim.zip"
       download="manufactory-sim.zip"
       hidden
       >下载 Skills ↓</a
@@ -580,8 +776,101 @@
     </div>
     <div id="bodyFeature"></div>
   </dialog>
-  <main>
+  <main hidden id="cell">
+    <div class="pair cell-title">
+      <div>
+        <h1>整机工作站</h1>
+        <span id="variant">公开示意 · 自建几何</span>
+      </div>
+      <button id="toLab">移载训练与复测 →</button>
+    </div>
+    <article>
+      <section>
+        <div id="stage">
+          <div class="row" id="views">
+            <button data-view="full">工位</button
+            ><button data-view="robot">整机</button>
+            <button data-view="L">左手</button
+            ><button data-view="R">右手</button>
+            <button data-view="top">俯视</button>
+            <select aria-label="随动相机" id="eyes">
+              <option value="">随动相机</option>
+              <option value="head">头部</option>
+              <option value="left">左掌心</option>
+              <option value="right">右掌心</option>
+            </select>
+          </div>
+          <span id="loading" role="status">正在初始化整机…</span>
+          <div class="row" id="poseBar">
+            <span id="pose"></span
+            ><span id="tip" class="push">拖动旋转 · 滚轮缩放</span>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="row">
+            <button class="primary" id="demo">▶ 整机联动</button>
+            <button id="homePose">复位</button>
+            <output id="demoTime"></output>
+            <span class="push" id="phaseCell"></span>
+          </div>
+          <input
+            type="range"
+            id="demoTrack"
+            aria-label="整机回放"
+            min="0"
+            max="12"
+            step="0.01"
+            value="0"
+          />
+          <small
+            >运动学预览 ·
+            无碰撞检测、动力学或硬件指令。自由行驶与转向为展示扩展。</small
+          >
+        </div>
+      </section>
+      <aside>
+        <h2>模组选配</h2>
+        <div class="cell-pair">
+          <select aria-label="末端模组" id="tool">
+            <option value="bh">三指手 · 示意</option>
+            <option value="jaw">平行二指 · 示意</option>
+          </select>
+          <select aria-label="工位布置" id="bench">
+            <option value="cell">打印工位</option>
+            <option value="clear">空场</option>
+          </select>
+        </div>
+        <p id="toolNote"></p>
+        <h2>差速底盘</h2>
+        <div class="drive">
+          <button data-key="w">↑ 前进</button>
+          <button data-key="a">↶ 左转</button>
+          <button data-key="s">↓ 后退</button>
+          <button data-key="d">↷ 右转</button>
+        </div>
+        <p>点按微调，长按连续移动。也可按 W A S D。</p>
+        <div class="pair">
+          <h2>关节控制</h2>
+          <small id="jointCount"></small>
+        </div>
+        <div id="banks" class="row">
+          <button>腰身</button><button>头部</button><button>左臂</button
+          ><button>右臂</button><button>左手</button><button>右手</button>
+        </div>
+        <div id="sliders"></div>
+        <div id="gripAll" class="row" hidden>
+          <button>三指张开</button><button>三指闭合</button>
+        </div>
+      </aside>
+    </article>
+    <footer id="cellNote">
+      公开版使用自建几何、示例行程和虚拟相机，与本机 RB-Y1、BH-03i 和 X1C 模组有差异。选配和姿态不写入训练快照。
+    </footer>
+  </main>
+  <main id="lab">
+    <p id="cellError" hidden role="status"></p>
     <div class="row">
+      <button id="enterCell" hidden>整机工作站</button>
       <h1>工件移载</h1>
       <span class="mono"><span id="model"></span></span
       ><span class="push" id="badge"></span>

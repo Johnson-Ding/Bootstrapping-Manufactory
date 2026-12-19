@@ -125,7 +125,8 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             return self.wfile.write(data)
         if self.path == "/api/status":
-            return self.reply(dict(full=FULL, python=sys.version.split()[0]))
+            return self.reply(dict(full=FULL, python=sys.version.split()[0],
+                                   workcell=bool(getattr(self.server, "workcell", None))))
         self.reply({}, 404)
 
     def do_POST(self):
@@ -133,6 +134,22 @@ class Handler(BaseHTTPRequestHandler):
             self.headers.get("Origin") != "http://" + self.server.host or
             self.headers.get("X-Studio") != "1"):
             return self.reply({}, 403)
+        if self.path == "/api/workcell":
+            path = getattr(self.server, "workcell", None)
+            if not path:
+                return self.reply({}, 404)
+            try:
+                data = path.read_bytes()
+            except OSError:
+                return self.reply({}, 404)
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            return self.wfile.write(data)
         if self.path == "/api/check":
             if not LOCK.acquire(False):
                 return self.reply({}, 409)
@@ -170,9 +187,13 @@ def main():
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true")
     p.add_argument("--folder", type=Path, default=Path.home()/".manufactory"/"studio")
+    p.add_argument("--workcell", type=Path, help="External RB-Y1 display pack (.rbcell)")
     a = p.parse_args()
+    if a.workcell and (a.workcell.suffix != ".rbcell" or not a.workcell.is_file()):
+        p.error("Expected an existing .rbcell file")
     with ThreadingHTTPServer(("127.0.0.1", a.port), Handler) as server:
         server.folder = a.folder
+        server.workcell = a.workcell
         server.host = "127.0.0.1:" + str(server.server_port)
         url = "http://" + server.host + "/"
         print(url, flush=True)

@@ -1,6 +1,7 @@
 """Build a deterministic skill bundle from the distribution tree."""
 
 from pathlib import Path
+import runpy
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 
@@ -27,6 +28,9 @@ def package(root):
         }:
             raise ValueError(p)
         files.append(p)
+    manifest = runpy.run_path(str(base / "manufactory-sim/scripts/studio.py"))["FILES"]
+    if [p.relative_to(base / "manufactory-sim").as_posix() for p in files] != manifest:
+        raise ValueError("Review distribution files against the standalone Studio manifest")
     with ZipFile(out, "w") as z:
         for p in files:
             z.writestr(

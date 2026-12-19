@@ -28,3 +28,9 @@ No third-party meshes, raw trajectories, training data, third-party weights, rec
 [公开接触台与 N1 指端附件](research/hand/README.md)采用自有尺寸及基础几何，未引入外部模型。台架结果与监督装配案例分开核算。
 
 [N1 v3.2.3 sources, Lite weights and station inventory / 源码、权重与工位清单](research/n1/README.md)
+
+## Studio
+
+[Public workcell](studio/public_cell.js) geometry, ranges and camera placement were authored from primitives for the interactive preview. The motion study is scripted. No vendor meshes, private captures or workcell recordings are distributed. Three.js is included under its MIT license in the built HTML. See the [local adapter guide](studio/README.md) and [asset inventory](research/n1/README.md) before using external models.
+
+公开整机由基础几何构建，使用自编动作、示意行程和虚拟相机。外置工位文件及其截图、证据不随项目发布。请按各素材来源核实本机使用权限。

@@ -2,6 +2,7 @@ const template = HTML_TEMPLATE.replace(
   "</html>",
   () => "<script>" + document.currentScript.textContent + "</script></html>",
 );
+import { stationMode } from "./station.js";
 import { scene } from "./scene.js";
 import {
   baseline,
@@ -965,6 +966,22 @@ $("proof").innerHTML =
 
 paint();
 
+function enableCell(local = false) {
+  if (!view.replay) {
+    $("cellError").hidden = false;
+    $("cellError").textContent = "整机视图需要 WebGL 2。当前使用二维移载训练。";
+    return;
+  }
+  const start = !location.hash && !document.querySelector('meta[name="studio-deployment"]');
+  stationMode(
+    () => {
+      pause();
+      stopRig();
+    },
+    local,
+    start,
+  );
+}
 if (document.querySelector('meta[name="studio-local"]')) {
   $("skillDownload").hidden = false;
   $("resources").hidden = false;
@@ -991,13 +1008,17 @@ if (document.querySelector('meta[name="studio-local"]')) {
   }
   api("status")
     .then((info) => {
+      enableCell(info.workcell);
       $("host").textContent =
         "Python " + info.python + " · " + (info.full ? "MuJoCo" : "Skill");
       $("compute").textContent = info.full
         ? "本机复跑 N1 正反例"
         : "本机合成轨迹判分";
     })
-    .catch((e) => notice(e.message));
+    .catch((e) => {
+      notice(e.message);
+      enableCell();
+    });
   $("compute").onclick = async () => {
     const b = $("compute");
     b.disabled = true;
@@ -1037,6 +1058,11 @@ if (document.querySelector('meta[name="studio-local"]')) {
       notice(e.message);
     }
   };
+} else {
+  if (location.protocol === "https:" || location.protocol === "http:") {
+    $("skillDownload").hidden = false;
+  }
+  enableCell();
 }
 
 $("closeFeature").onclick = () => $("feature").close();
